@@ -1,0 +1,447 @@
+import { useEffect, useRef, useState } from 'react'
+
+// MOTS-CLÉS : profils, carrousel, sélection, ajout d'image, fenêtre modale.
+
+// MOTS-CLÉS : carrousel, échelle visuelle, profil centré.
+function updateProfileScales(list) {
+  if (!list) return
+
+  const listRect = list.getBoundingClientRect()
+  const center = listRect.left + list.clientWidth / 2
+  const maxDistance = list.clientWidth / 2
+
+  if (maxDistance === 0) return
+
+  list.querySelectorAll('.profile-item').forEach((item) => {
+    const itemRect = item.getBoundingClientRect()
+    const itemCenter = itemRect.left + itemRect.width / 2
+    const distance = Math.abs(itemCenter - center)
+    const scale = Math.max(0.65, 1.15 - (distance / maxDistance) * 0.5)
+
+    item.style.setProperty('--profile-scale', scale)
+  })
+}
+
+// MOTS-CLÉS : état des profils, événements, interface principale.
+function App() {
+  // MOTS-CLÉS : profils affichés, sélection courante, messages d'erreur, modale.
+  const [profiles, setProfiles] = useState([])
+  const [error, setError] = useState('')
+  const [selectedProfile, setSelectedProfile] = useState(null)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editingProfile, setEditingProfile] = useState(null)
+  const [editingProfileName, setEditingProfileName] = useState('')
+  const [editingNameError, setEditingNameError] = useState('')
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
+  const [isAddDialogClosing, setIsAddDialogClosing] = useState(false)
+  const [newProfileName, setNewProfileName] = useState('')
+  const [addProfileError, setAddProfileError] = useState('')
+
+  const fileInputRef = useRef(null)
+  const profileListRef = useRef(null)
+  const imageUrlsRef = useRef([])
+  const pendingProfileNameRef = useRef('')
+  const pendingProfileImageTargetRef = useRef('')
+  const skipNextProfileAutoScrollRef = useRef(false)
+
+  // MOTS-CLÉS : redimensionnement, défilement, mise à l'échelle des profils.
+  useEffect(() => {
+    const list = profileListRef.current
+    if (!list) return
+
+    const refreshScales = () => updateProfileScales(list)
+    refreshScales()
+    if (profiles.length > 0) {
+      if (skipNextProfileAutoScrollRef.current) {
+        skipNextProfileAutoScrollRef.current = false
+      } else {
+        list.scrollTo({ left: list.scrollWidth, behavior: 'smooth' })
+      }
+    }
+    window.addEventListener('resize', refreshScales)
+
+    return () => window.removeEventListener('resize', refreshScales)
+  }, [profiles])
+
+  // MOTS-CLÉS : mémoire, URL temporaires, nettoyage des images.
+  useEffect(() => {
+    return () => {
+      imageUrlsRef.current.forEach((url) => URL.revokeObjectURL(url))
+    }
+  }, [])
+
+  // MOTS-CLÉS : validation image, création du profil, nom du cheval.
+  function handleImageSelection(event) {
+    const input = event.currentTarget
+    const image = input.files?.[0]
+    input.value = ''
+    const profileName = pendingProfileNameRef.current
+    const targetProfileId = pendingProfileImageTargetRef.current
+    pendingProfileNameRef.current = ''
+    pendingProfileImageTargetRef.current = ''
+
+    if (!image) return
+
+    if (!image.type.startsWith('image/')) {
+      setError('Veuillez choisir un fichier image.')
+      return
+    }
+
+    const defaultName = image.name.replace(/\.[^.]+$/, '') || image.name
+    const imageUrl = URL.createObjectURL(image)
+    imageUrlsRef.current.push(imageUrl)
+
+    if (targetProfileId) {
+      skipNextProfileAutoScrollRef.current = true
+      setProfiles((currentProfiles) =>
+        currentProfiles.map((profile) =>
+          profile.imageUrl === targetProfileId
+            ? { ...profile, imageUrl }
+            : profile,
+        ),
+      )
+      setSelectedProfile((currentProfile) =>
+        currentProfile === targetProfileId ? imageUrl : currentProfile,
+      )
+      setEditingProfile((currentProfile) =>
+        currentProfile === targetProfileId ? imageUrl : currentProfile,
+      )
+      setError('')
+      return
+    }
+
+    setProfiles((currentProfiles) => [
+      ...currentProfiles,
+      { name: profileName || defaultName, imageUrl },
+    ])
+    setError('')
+  }
+
+  function handleImageCancel() {
+    pendingProfileNameRef.current = ''
+    pendingProfileImageTargetRef.current = ''
+  }
+
+  // MOTS-CLÉS : formulaire d'ajout, validation du nom, ouverture du sélecteur.
+  function handleContinueAddingProfile(event) {
+    event.preventDefault()
+    const profileName = newProfileName.trim()
+    if (!profileName) {
+      setAddProfileError('Veuillez renseigner le nom du cheval.')
+      return
+    }
+
+    pendingProfileNameRef.current = profileName
+    pendingProfileImageTargetRef.current = ''
+    setIsAddDialogClosing(true)
+    fileInputRef.current?.click()
+  }
+
+  function handleAddDialogAnimationEnd(event) {
+    if (
+      isAddDialogClosing &&
+      event.target === event.currentTarget &&
+      event.animationName === 'disparition-fenetre'
+    ) {
+      setIsAddDialogOpen(false)
+      setIsAddDialogClosing(false)
+      setNewProfileName('')
+      setAddProfileError('')
+    }
+  }
+
+  // MOTS-CLÉS : carrousel, défilement, échelle visuelle.
+  function handleProfileScroll(event) {
+    updateProfileScales(event.currentTarget)
+  }
+
+  function saveEditingProfileName() {
+    const name = editingProfileName.trim()
+    if (!name) {
+      setEditingNameError('Veuillez renseigner le nom du profil.')
+      return
+    }
+
+    setProfiles((currentProfiles) =>
+      currentProfiles.map((profile) =>
+        profile.imageUrl === editingProfile ? { ...profile, name } : profile,
+      ),
+    )
+    setIsEditing(false)
+    setEditingProfileName('')
+    setEditingNameError('')
+  }
+
+  function cancelEditingProfileName() {
+    setIsEditing(false)
+    setEditingProfileName('')
+    setEditingNameError('')
+  }
+
+  return (
+    <main>
+      {/* MOTS-CLÉS : titre et en-tête de l'écran d'accueil. */}
+      <h1 className={`titre ${isEditing ? 'titre--sorti' : ''}`}>
+        Qui est-ce ?
+      </h1>
+
+      {/* MOTS-CLÉS : sélecteur d'image masqué, ajout de profil. */}
+      <input
+        ref={fileInputRef}
+        className="profile-image-input"
+        type="file"
+        accept="image/*"
+        onChange={handleImageSelection}
+        onCancel={handleImageCancel}
+        aria-label="Choisir une image pour le profil"
+      />
+
+      <div
+        ref={profileListRef}
+        className={`profile-list ${profiles.length > 0 ? 'has-profiles' : ''} ${isEditing ? 'is-editing' : ''}`}
+        onScroll={handleProfileScroll}
+      >
+        {/* MOTS-CLÉS : liste/carrousel des profils et sélection d'un cheval. */}
+{profiles.map((profile) => (
+  <div
+    className={`profile-item ${editingProfile === profile.imageUrl ? 'is-editing-target' : ''}`}
+    data-profile-id={profile.imageUrl}
+    key={profile.imageUrl}
+  >
+    <button
+      className="profile-card"
+      type="button"
+      aria-label={
+        isEditing && editingProfile === profile.imageUrl
+          ? `Changer la photo de ${profile.name}`
+          : `Sélectionner le profil ${profile.name}`
+      }
+      aria-pressed={selectedProfile === profile.imageUrl}
+      disabled={isEditing && editingProfile !== profile.imageUrl}
+      onClick={(event) => {
+        if (isEditing) {
+          if (
+            editingProfile === profile.imageUrl &&
+            event.target.closest('.profile-edit-overlay')
+          ) {
+            pendingProfileImageTargetRef.current = profile.imageUrl
+            fileInputRef.current?.click()
+          }
+          return
+        }
+
+        setSelectedProfile(profile.imageUrl)
+
+        const list = profileListRef.current
+        const item = event.currentTarget.closest('.profile-item')
+
+        if (list && item && !isEditing) {
+          const listRect = list.getBoundingClientRect()
+          const itemRect = item.getBoundingClientRect()
+
+          const targetPosition =
+            list.scrollLeft +
+            (itemRect.left - listRect.left) -
+            (list.clientWidth - itemRect.width) / 2
+
+          list.scrollTo({
+            left: targetPosition,
+            behavior: 'smooth',
+          })
+        }
+      }}
+    >
+      <img
+        className="profile-image"
+        src={profile.imageUrl}
+        alt=""
+      />
+      <span
+        className={`profile-edit-overlay ${isEditing && editingProfile === profile.imageUrl ? 'visible' : ''}`}
+        aria-hidden="true"
+      >
+        <img src="/icons/galerie.svg" alt="" />
+      </span>
+    </button>
+
+  <div className="profile-name-container">
+   {isEditing && editingProfile === profile.imageUrl ? (
+       <div className="profile-name-edit-container">
+         <span className="profile-name profile-name-measure" aria-hidden="true">
+           {editingProfileName || '\u00a0'}
+         </span>
+         <input
+           autoFocus
+           className="profile-name profile-name-input"
+           type="text"
+           inputMode="text"
+           enterKeyHint="done"
+           aria-label={`Modifier le nom de ${profile.name}`}
+           aria-invalid={Boolean(editingNameError)}
+           aria-describedby={editingNameError ? 'editing-profile-name-error' : undefined}
+           value={editingProfileName}
+           onChange={(event) => {
+             setEditingProfileName(event.target.value)
+             setEditingNameError('')
+           }}
+           onKeyDown={(event) => {
+             if (event.key === 'Enter') {
+               event.preventDefault()
+               saveEditingProfileName()
+             } else if (event.key === 'Escape') {
+               cancelEditingProfileName()
+             }
+           }}
+         />
+         <div className="profile-edit-indicator" aria-hidden="true" />
+       </div>
+   ) : (
+     <p className="profile-name">{profile.name}</p>
+   )}
+   
+   {isEditing && editingProfile === profile.imageUrl && editingNameError && (
+     <p id="editing-profile-name-error" className="profile-name-error" role="alert">
+       {editingNameError}
+     </p>
+   )}
+  </div>
+  </div>
+))}
+
+        {/* MOTS-CLÉS : bouton plus, démarrage du flux d'ajout. */}
+        <button
+          className={`bouton-ajout ${isEditing ? 'is-hidden' : ''}`}
+          type="button"
+          aria-label="Ajouter un profil"
+          aria-hidden={isEditing}
+          disabled={isEditing}
+          onClick={() => {
+            setNewProfileName('')
+            setAddProfileError('')
+            setIsAddDialogClosing(false)
+            setIsAddDialogOpen(true)
+          }}
+        >
+          <span className="bouton-ajout__plus">+</span>
+        </button>
+      
+      </div>
+
+      {/* MOTS-CLÉS : bouton crayon, bascule du mode de modification. */}
+      {profiles.length > 0 && (
+      <button
+        className={`bouton-modifier-profil ${isEditing ? 'is-editing' : ''}`}
+        type="button"
+        aria-label={isEditing ? 'Terminer la modification des profils' : 'Modifier les profils'}
+        onClick={() => {
+          if (isEditing) {
+            saveEditingProfileName()
+          } else {
+            const list = profileListRef.current
+            if (!list) return
+
+            const listCenter = list.getBoundingClientRect().left + list.clientWidth / 2
+            const centeredItem = Array.from(list.querySelectorAll('.profile-item'))
+              .reduce((closest, item) => {
+                const rect = item.getBoundingClientRect()
+                const distance = Math.abs(rect.left + rect.width / 2 - listCenter)
+                return !closest || distance < closest.distance
+                  ? { item, distance }
+                  : closest
+              }, null)
+
+            if (!centeredItem) return
+
+            const profileId = centeredItem.item.dataset.profileId
+            const profileToEdit = profiles.find((profile) => profile.imageUrl === profileId)
+            if (!profileToEdit) return
+
+            setEditingProfileName(profileToEdit.name)
+            setEditingNameError('')
+            setEditingProfile(profileId)
+            setIsEditing(true)
+          }
+        }}
+      >
+        {isEditing ? (
+          <span className="icone-croix">x</span>
+        ) : (
+          <img
+          src="/icons/crayon.svg"
+          alt=""
+          className="icone-crayon"
+        />
+        )}
+      </button>
+      )}
+
+      <div
+        className={`editing-backdrop ${isEditing ? 'visible' : ''}`}
+        aria-hidden="true"
+        onTransitionEnd={(event) => {
+          if (event.propertyName === 'opacity' && !isEditing) {
+            setEditingProfile(null)
+          }
+        }}
+      />
+
+      {/* MOTS-CLÉS : erreur liée au choix de l'image. */}
+      {error && (
+        <p className="profile-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {/* Fenêtre ajouter un profil, modale d'ajout, saisie du nom, annulation/continuer. */}
+      {isAddDialogOpen && (
+        <div className={`profile-dialog-backdrop ${isAddDialogClosing ? 'is-closing' : ''}`}>
+          <form
+            className={`profile-dialog ${isAddDialogClosing ? 'is-closing' : ''}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-dialog-title"
+            onSubmit={handleContinueAddingProfile}
+            onAnimationEnd={handleAddDialogAnimationEnd}
+          >
+            <h2 id="profile-dialog-title">Ajouter un profil</h2>
+            <label htmlFor="new-profile-name">Nom du cheval</label>
+            <input
+              id="new-profile-name"
+              type="text"
+              inputMode="text"
+              enterKeyHint="done"
+              value={newProfileName}
+              onChange={(event) => {
+                setNewProfileName(event.target.value)
+                setAddProfileError('')
+              }}
+              autoFocus
+            />
+            {addProfileError && (
+              <p className="profile-dialog-error" role="alert">
+                {addProfileError}
+              </p>
+            )}
+            <div className="profile-dialog__actions">
+              <button
+                className="profile-dialog__button profile-dialog__button--cancel"
+                type="button"
+                onClick={() => setIsAddDialogClosing(true)}
+              >
+                Annuler
+              </button>
+              <button
+                className="profile-dialog__button profile-dialog__button--continue"
+                type="submit"
+              >
+                Continuer
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </main>
+  )
+}
+
+export default App
