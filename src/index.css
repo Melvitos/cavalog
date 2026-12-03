@@ -218,26 +218,36 @@ h1 {
 }
 
 .titre {
+  display: grid;
   position: relative;
   z-index: 21;
   animation: none;
-  transition: opacity var(--editing-transition-duration) ease-out;
 }
 
-.titre--sorti {
+.titre__label {
+  grid-area: 1 / 1;
   opacity: 0;
-  pointer-events: none;
+  transform: translateY(0.2em);
+  transition:
+    opacity var(--editing-transition-duration) ease-out,
+    transform var(--editing-transition-duration) ease-out;
+}
+
+.titre__label.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .titre__label {
+    transition: none;
+  }
 }
 
 .profile-edit-overlay img {
   width: 50%;
   height: 50%;
   object-fit: contain;
-}
-
-/* Changer la couleur du contour du profil sélectionné */
-.profile-card[aria-pressed='true'] {
-  border-color: #6cce5f;
 }
 
 .profile-card:focus-visible {

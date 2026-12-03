@@ -1,3 +1,5 @@
+import Accueil from './pages/Accueil'
+
 import { useEffect, useRef, useState } from 'react'
 
 // MOTS-CLÉS : profils, carrousel, sélection, ajout d'image, fenêtre modale.
@@ -22,12 +24,12 @@ function updateProfileScales(list) {
   })
 }
 
-// MOTS-CLÉS : état des profils, événements, interface principale.
+// MOTS-CLÉS : profils, événements, interface principale.
 function App() {
-  // MOTS-CLÉS : profils affichés, sélection courante, messages d'erreur, modale.
+  // MOTS-CLÉS : profils affichés, messages d'erreur, modale.
   const [profiles, setProfiles] = useState([])
+  const [currentPage, setCurrentPage] = useState('profils")')
   const [error, setError] = useState('')
-  const [selectedProfile, setSelectedProfile] = useState(null)
   const [isEditing, setIsEditing] = useState(false)
   const [editingProfile, setEditingProfile] = useState(null)
   const [editingProfileName, setEditingProfileName] = useState('')
@@ -99,9 +101,6 @@ function App() {
             ? { ...profile, imageUrl }
             : profile,
         ),
-      )
-      setSelectedProfile((currentProfile) =>
-        currentProfile === targetProfileId ? imageUrl : currentProfile,
       )
       setEditingProfile((currentProfile) =>
         currentProfile === targetProfileId ? imageUrl : currentProfile,
@@ -178,11 +177,20 @@ function App() {
     setEditingNameError('')
   }
 
+if (currentPage === 'accueil') {
+  return <Accueil />
+}
+
   return (
     <main>
       {/* MOTS-CLÉS : titre et en-tête de l'écran d'accueil. */}
-      <h1 className={`titre ${isEditing ? 'titre--sorti' : ''}`}>
-        Qui est-ce ?
+      <h1 className="titre" aria-live="polite">
+        <span className={`titre__label ${isEditing ? '' : 'is-visible'}`} aria-hidden={isEditing}>
+          Qui est-ce ?
+        </span>
+        <span className={`titre__label ${isEditing ? 'is-visible' : ''}`} aria-hidden={!isEditing}>
+          Modifier
+        </span>
       </h1>
 
       {/* MOTS-CLÉS : sélecteur d'image masqué, ajout de profil. */}
@@ -216,7 +224,6 @@ function App() {
           ? `Changer la photo de ${profile.name}`
           : `Sélectionner le profil ${profile.name}`
       }
-      aria-pressed={selectedProfile === profile.imageUrl}
       disabled={isEditing && editingProfile !== profile.imageUrl}
       onClick={(event) => {
         if (isEditing) {
@@ -230,25 +237,12 @@ function App() {
           return
         }
 
-        setSelectedProfile(profile.imageUrl)
-
         const list = profileListRef.current
         const item = event.currentTarget.closest('.profile-item')
 
-        if (list && item && !isEditing) {
-          const listRect = list.getBoundingClientRect()
-          const itemRect = item.getBoundingClientRect()
-
-          const targetPosition =
-            list.scrollLeft +
-            (itemRect.left - listRect.left) -
-            (list.clientWidth - itemRect.width) / 2
-
-          list.scrollTo({
-            left: targetPosition,
-            behavior: 'smooth',
-          })
-        }
+        if (!isEditing) {
+  setCurrentPage('accueil')
+}
       }}
     >
       <img
