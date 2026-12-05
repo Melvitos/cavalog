@@ -28,7 +28,7 @@ function updateProfileScales(list) {
 function App() {
   // MOTS-CLÉS : profils affichés, messages d'erreur, modale.
   const [profiles, setProfiles] = useState([])
-  const [currentPage, setCurrentPage] = useState('profils")')
+  const [currentPage, setCurrentPage] = useState('profils')
   const [error, setError] = useState('')
   const [isEditing, setIsEditing] = useState(false)
   const [editingProfile, setEditingProfile] = useState(null)
@@ -44,7 +44,7 @@ function App() {
   const imageUrlsRef = useRef([])
   const pendingProfileNameRef = useRef('')
   const pendingProfileImageTargetRef = useRef('')
-  const skipNextProfileAutoScrollRef = useRef(false)
+  const previousProfileCountRef = useRef(0)
 
   // MOTS-CLÉS : redimensionnement, défilement, mise à l'échelle des profils.
   useEffect(() => {
@@ -53,13 +53,10 @@ function App() {
 
     const refreshScales = () => updateProfileScales(list)
     refreshScales()
-    if (profiles.length > 0) {
-      if (skipNextProfileAutoScrollRef.current) {
-        skipNextProfileAutoScrollRef.current = false
-      } else {
-        list.scrollTo({ left: list.scrollWidth, behavior: 'smooth' })
-      }
+    if (profiles.length > previousProfileCountRef.current) {
+      list.scrollTo({ left: list.scrollWidth, behavior: 'smooth' })
     }
+    previousProfileCountRef.current = profiles.length
     window.addEventListener('resize', refreshScales)
 
     return () => window.removeEventListener('resize', refreshScales)
@@ -94,7 +91,6 @@ function App() {
     imageUrlsRef.current.push(imageUrl)
 
     if (targetProfileId) {
-      skipNextProfileAutoScrollRef.current = true
       setProfiles((currentProfiles) =>
         currentProfiles.map((profile) =>
           profile.imageUrl === targetProfileId
@@ -177,12 +173,15 @@ function App() {
     setEditingNameError('')
   }
 
-if (currentPage === 'accueil') {
-  return <Accueil />
-}
-
   return (
-    <main>
+    <div className="transition-pages">
+      {/* Page d'accueil en arrière-plan. */}
+      <div className="page-accueil">
+        <Accueil />
+      </div>
+
+      {/* Sélection des profils, au premier plan. */}
+      <main className={`page-profils ${currentPage === 'accueil' ? 'page-profils--sortie' : ''}`}>
       {/* MOTS-CLÉS : titre et en-tête de l'écran d'accueil. */}
       <h1 className="titre" aria-live="polite">
         <span className={`titre__label ${isEditing ? '' : 'is-visible'}`} aria-hidden={isEditing}>
@@ -236,9 +235,6 @@ if (currentPage === 'accueil') {
           }
           return
         }
-
-        const list = profileListRef.current
-        const item = event.currentTarget.closest('.profile-item')
 
         if (!isEditing) {
   setCurrentPage('accueil')
@@ -434,7 +430,8 @@ if (currentPage === 'accueil') {
           </form>
         </div>
       )}
-    </main>
+      </main>
+    </div>
   )
 }
 
