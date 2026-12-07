@@ -236,9 +236,24 @@ function App() {
           return
         }
 
-        if (!isEditing) {
-  setCurrentPage('accueil')
-}
+        const list = profileListRef.current
+        const item = event.currentTarget.closest('.profile-item')
+        if (!list || !item) return
+
+        const listRect = list.getBoundingClientRect()
+        const itemRect = item.getBoundingClientRect()
+        const listCenter = listRect.left + list.clientWidth / 2
+        const itemCenter = itemRect.left + itemRect.width / 2
+        const centerOffset = itemCenter - listCenter
+
+        if (Math.abs(centerOffset) <= Math.min(16, itemRect.width * 0.1)) {
+          setCurrentPage('accueil')
+        } else {
+          list.scrollTo({
+            left: list.scrollLeft + centerOffset,
+            behavior: 'smooth',
+          })
+        }
       }}
     >
       <img
