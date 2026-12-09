@@ -1,3 +1,546 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+
+/* MOTS-CLÉS : styles globaux, reset CSS, police et couleurs Cavalog. */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --editing-transition-duration: 200ms;
+  --profile-dialog-animation-duration: 300ms;
+}
+
+body {
+  background-color: #82947A;
+  font-family: Arial, sans-serif;
+}
+
+h1 {
+  font-family: 'Nunito', sans-serif;
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 700;
+  color: #E9E3D5;
+  text-align: center;
+  text-shadow: 0 3px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* MOTS-CLÉS : bouton plus, accès au formulaire d'ajout de profil. */
+.bouton-ajout {
+  appearance: none;
+  -webkit-appearance: none;
+  width: clamp(46px, 9vw, 80px);
+  height: clamp(46px, 9vw, 80px);
+  border-radius: 50%;
+  border: none;
+  box-shadow: none;
+  background-color: #E9E3D5;
+  color: #666666;
+  font-size: clamp(38px, 8vw, 64px);
+  line-height: 1;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition:
+    opacity 200ms ease,
+    visibility 0s linear,
+    scale 120ms ease;
+}
+
+.bouton-ajout.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 200ms ease,
+    visibility 0s linear 200ms,
+    scale 120ms ease;
+}
+
+.bouton-ajout__plus {
+  transform: translate(0, -1px);
+}
+
+.bouton-ajout:hover {
+  background-color: #ded8ca;
+}
+
+.bouton-ajout:focus-visible {
+  outline: 3px solid #666666;
+  outline-offset: 4px;
+}
+
+.profile-image-input {
+  display: none;
+}
+
+/* Indicateur de modification du nom du profil, barre clignotante */
+
+.profile-name-container {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+
+.profile-item.is-editing-target .profile-name-container {
+  max-width: var(--profile-size);
+}
+
+@keyframes clignotement-soulignement {
+  0%, 100% {
+    text-decoration-color: rgba(233, 227, 213, 0.35);
+  }
+  50% {
+    text-decoration-color: #E9E3D5;
+  }
+}
+
+/* MOTS-CLÉS : carrousel horizontal, défilement et espacement des profils. */
+.profile-list {
+  --profile-size: clamp(104px, 20vw, 176px);
+  --profile-inset: clamp(52px, 10vw, 88px);
+  --add-offset: clamp(24px, 4.6vw, 40px);
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0px;
+  width: 100vw;
+  max-width: 100vw;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  padding-inline: max(0px, calc(50vw - var(--profile-inset)));
+  padding-block: clamp(18px, 1.8vw, 24px);
+}
+
+.profile-list::-webkit-scrollbar {
+  display: none;
+}
+
+.profile-list.has-profiles {
+  justify-content: flex-start;
+}
+
+.profile-list.is-editing {
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.profile-item.is-editing-target {
+  position: relative;
+  z-index: 21;
+}
+
+.profile-list.has-profiles .bouton-ajout {
+  margin-left: clamp(16px, 3vw, 32px);
+  align-self: flex-start;
+  margin-top: var(--add-offset);
+}
+
+.profile-list > * {
+  flex: 0 0 auto;
+}
+
+/* MOTS-CLÉS : carte profil, sélection, nom et image du cheval. */
+.profile-item {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: var(--profile-size);
+  scroll-snap-align: center;
+  transform: scale(var(--profile-scale, 1));
+  transition: none;
+}
+
+.profile-item + .profile-item {
+  margin-left: clamp(16px, 3vw, 32px);
+}
+
+.profile-card {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--profile-size);
+  height: var(--profile-size);
+  padding: 0;
+  border: 4px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.profile-edit-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(233, 227, 213, 0.5);
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--editing-transition-duration) ease-out,
+    visibility 0s linear var(--editing-transition-duration);
+}
+
+.profile-edit-overlay.visible {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.titre {
+  display: grid;
+  position: relative;
+  z-index: 21;
+  animation: none;
+}
+
+.titre__label {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(0.2em);
+  transition:
+    opacity var(--editing-transition-duration) ease-out,
+    transform var(--editing-transition-duration) ease-out;
+}
+
+.titre__label.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .titre__label {
+    transition: none;
+  }
+}
+
+.profile-edit-overlay img {
+  width: 50%;
+  height: 50%;
+  object-fit: contain;
+}
+
+.profile-card:focus-visible {
+  outline: 2px solid #666666;
+  outline-offset: -8px;
+}
+
+.profile-card:disabled {
+  pointer-events: none;
+  cursor: default;
+  opacity: 1;
+}
+
+.profile-name {
+  appearance: none;
+  -webkit-appearance: none;
+  width: max-content;
+  max-width: 100%;
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  color: #E9E3D5;
+  font-family: 'Nunito', sans-serif;
+  font-size: clamp(16px, 2.5vw, 24px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: pre-wrap;
+  overflow: hidden;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.profile-name:focus-visible {
+  outline: 2px solid #E9E3D5;
+  outline-offset: 2px;
+}
+
+.profile-name-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  resize: none;
+  border: none;
+  padding: 2px 0;
+  transform: none;
+  cursor: text;
+  pointer-events: auto;
+  touch-action: manipulation;
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: clip;
+  text-decoration-line: underline;
+  text-decoration-color: #E9E3D5;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
+  animation: clignotement-soulignement 0.8s ease-in-out infinite;
+}
+
+.profile-name-edit-container {
+  position: relative;
+  display: inline-block;
+  width: max-content;
+  max-width: var(--profile-size);
+}
+
+.profile-name-measure,
+.profile-name-input {
+  line-height: 1.2;
+}
+
+.profile-name-measure {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  padding: 2px 0;
+  visibility: hidden;
+  pointer-events: none;
+  cursor: default;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+
+.profile-name-input:focus,
+.profile-name-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-name-input {
+    animation: none;
+  }
+}
+
+.profile-name-error {
+  max-width: var(--profile-size);
+  color: #F5B7B1;
+  font-size: 12px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.profile-image {
+  width: calc(var(--profile-size) - 8px);
+  height: calc(var(--profile-size) - 8px);
+  border-radius: 50%;
+  border: 4px solid #E9E3D5;
+  object-fit: cover;
+}
+
+.profile-error {
+  color: #E9E3D5;
+}
+
+/* MOTS-CLÉS : fenêtre modale, formulaire d'ajout et boutons d'action. */
+.profile-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(32, 43, 31, 0.58);
+}
+
+.profile-dialog-backdrop.is-closing {
+  animation: disparition-voile var(--profile-dialog-animation-duration) ease-in both;
+  pointer-events: none;
+}
+
+.profile-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 380px);
+  padding: 24px;
+  border: 1px solid rgba(78, 94, 72, 0.2);
+  border-radius: 20px;
+  background: #E9E3D5;
+  color: #52664C;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25);
+  font-family: 'Nunito', sans-serif;
+  animation: apparition-fenetre var(--profile-dialog-animation-duration) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.profile-dialog.is-closing {
+  animation: disparition-fenetre var(--profile-dialog-animation-duration) ease-in both;
+}
+
+@keyframes apparition-fenetre {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes disparition-fenetre {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes disparition-voile {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+.profile-dialog h2 {
+  font-size: 24px;
+  text-align: center;
+}
+
+.profile-dialog label {
+  font-weight: 700;
+}
+
+.profile-dialog input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 2px solid #82947A;
+  border-radius: 10px;
+  background: #fffdf7;
+  color: #333;
+  font: inherit;
+}
+
+.profile-dialog input:focus,
+.profile-dialog input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.profile-dialog-error {
+  color: #7F5353;
+  font-size: 14px;
+}
+
+.profile-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.profile-dialog__button {
+  min-width: 100px;
+  padding: 9px 16px;
+  border: 1px solid #52664C;
+  border-radius: 999px;
+  font: 700 15px 'Nunito', sans-serif;
+  cursor: pointer;
+}
+
+.profile-dialog__button--cancel {
+  background: transparent;
+  color: #52664C;
+}
+
+.profile-dialog__button--continue {
+  background: #52664C;
+  color: #E9E3D5;
+}
+
+/* MOTS-CLÉS : mise en page principale et bouton de modification. */
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  gap: clamp(24px, 6vw, 56px);
+  padding: clamp(16px, 4vw, 48px);
+  min-height: 100svh;
+}
+
+.bouton-modifier-profil {
+  width: 42px;
+  height: 42px;
+
+  margin-top: 20px auto 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: none;
+  border-radius: 50%;
+
+  background-color: #E9E3D5;
+  color: #666666;
+
+  cursor: pointer;
+}
+
+.bouton-modifier-profil.is-editing {
+  position: relative;
+  z-index: 21;
+}
+
+.editing-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.48);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--editing-transition-duration) ease-out,
+    visibility 0s linear var(--editing-transition-duration);
+}
+
+.profile-edit-overlay.visible,
+.editing-backdrop.visible {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+
 /* MOTS-CLÉS : styles de démarrage Vite, compteur et bouton de démonstration. */
 .counter {
   font-size: 16px;
@@ -266,6 +809,7 @@ h1 {
   position: absolute;
   inset: 0;
   z-index: 1;
+  width: 100%;
 }
 
 .page-profils {
@@ -280,7 +824,7 @@ h1 {
 }
 
 .page-profils--sortie {
-  transform: translateX(-100%);
+  transform: translateX(calc(-100% - 100px));
   pointer-events: none;
 }
 
@@ -297,7 +841,15 @@ ACCUEIL
 ==========================================================*/
 
 main.accueil {
-  min-height: 100vh;
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  align-items: stretch;
+  justify-content: flex-start;
 }
 
 .barre-navigation {
@@ -362,7 +914,7 @@ main.accueil {
   pointer-events: none;
 }
 
-.indicateur-navigation.accueil {
+.indicateur-navigation.onglet-accueil {
   left: 16.67%;
   transform: translateX(-50%);
 }
@@ -375,4 +927,179 @@ main.accueil {
 .indicateur-navigation.exercices {
   left: 83.33%;
   transform: translateX(-50%);
+}
+
+/* Icône en haut à gauche de la page d'accueil, paramètres*/
+.profil-actif {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+
+  /* Taille de la photo de profil */
+  width: 120px;
+  height: 120px;
+}
+
+.profil-actif__image {
+  border: 4px solid #E9E3D5;
+  border-radius: 50%;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+
+.profil-actif img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bouton-changer-profil {
+  position: absolute;
+  bottom: 0;
+  right: 2px;
+
+  width: 30px;
+  height: 30px;
+
+  background: white;
+  border: none;
+  border-radius: 50%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+
+  z-index: 2;
+}
+
+.bouton-changer-profil img {
+  width: 19px;
+  height: 19px;
+}
+
+/* Zone qui masque les pages hors écran */
+.zone-pages {
+  position: absolute;
+  inset: 0 0 100px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* Conteneur horizontal des trois pages */
+.piste-pages {
+  display: flex;
+  width: 300%;
+  height: 100%;
+
+  transition: transform 0.2s ease-in-out;
+}
+
+/* Chaque page occupe un tiers du conteneur */
+.page-slide {
+  flex: 0 0 33.333333%;
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.profil-actif__nom {
+  position: absolute;
+  left: 130px;
+  top: 10%;
+
+  width: max(0px, calc(100vw - 170px));
+  overflow: hidden;
+  font-family: 'Nunito', sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: #E9E3D5;
+  white-space: nowrap;
+}
+
+.bouton-voir-fiche {
+  position: absolute;
+  left: 133px;
+  top: calc(50% + 20px);
+
+  background: none;
+  border: none;
+  padding: 0;
+
+  font-family: 'Nunito', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: white;
+
+  cursor: pointer;
+
+  /* Adapte la largeur du bouton à son texte */
+  width: max-content;
+
+  /* Empêche le texte de passer à la ligne */
+  white-space: nowrap;
+
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Petite flèche à côté de "Voir la fiche" */
+.bouton-voir-fiche img {
+  width: 18px;
+  height: 18px;
+
+  /* filter sert à appliquer une ombre à la forme visible de l'image */
+  filter: drop-shadow(1px 1px 2px rgba(0, 0, 0, 0.3));
+}
+
+.page-fiche {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: #DAF3FF;
+}
+
+.accueil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transition: transform 0.26s ease-in-out;
+  background-color: #82947A;
+}
+
+.accueil--sortie {
+  transform: translateX(calc(-100% - 50px));
+  box-shadow: 4px 0 12px rgba(0, 0, 0, 0.25);
+}
+
+.bouton-retour-fiche {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+
+  width: 45px;
+  height: 45px;
+  border: none;
+  border-radius: 50%;
+  background-color: #344653;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+}
+
+.bouton-retour-fiche img {
+  width: 22px;
+  height: 22px;
+  transform: rotate(180deg);
 }

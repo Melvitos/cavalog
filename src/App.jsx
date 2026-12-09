@@ -1,6 +1,29 @@
 import Accueil from './pages/Accueil'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+
+const MAX_PROFILE_NAME_LENGTH = 35
+
+function showProfileNameLimitFeedback(input) {
+  const prefersReducedMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)',
+  ).matches
+
+  input.getAnimations().forEach((animation) => animation.cancel())
+  if (prefersReducedMotion) return
+
+  input.animate(
+    [
+      { transform: 'translateX(0)' },
+      { transform: 'translateX(-4px)' },
+      { transform: 'translateX(4px)' },
+      { transform: 'translateX(-4px)' },
+      { transform: 'translateX(4px)' },
+      { transform: 'translateX(0)' },
+    ],
+    { duration: 420, easing: 'ease-in-out' },
+  )
+}
 
 // MOTS-CLÉS : profils, carrousel, sélection, ajout d'image, fenêtre modale.
 
@@ -28,6 +51,7 @@ function updateProfileScales(list) {
 function App() {
   // MOTS-CLÉS : profils affichés, messages d'erreur, modale.
   const [profiles, setProfiles] = useState([])
+  const [selectedProfile, setSelectedProfile] = useState(null)
   const [currentPage, setCurrentPage] = useState('profils')
   const [error, setError] = useState('')
   const [isEditing, setIsEditing] = useState(false)
@@ -41,10 +65,19 @@ function App() {
 
   const fileInputRef = useRef(null)
   const profileListRef = useRef(null)
+  const editingProfileNameInputRef = useRef(null)
   const imageUrlsRef = useRef([])
   const pendingProfileNameRef = useRef('')
   const pendingProfileImageTargetRef = useRef('')
   const previousProfileCountRef = useRef(0)
+
+  useLayoutEffect(() => {
+    const input = editingProfileNameInputRef.current
+    if (!input) return
+
+    input.style.height = 'auto'
+    input.style.height = `${input.scrollHeight}px`
+  }, [editingProfileName, editingProfile])
 
   // MOTS-CLÉS : redimensionnement, défilement, mise à l'échelle des profils.
   useEffect(() => {
@@ -86,7 +119,8 @@ function App() {
       return
     }
 
-    const defaultName = image.name.replace(/\.[^.]+$/, '') || image.name
+    const defaultName = (image.name.replace(/\.[^.]+$/, '') || image.name)
+      .slice(0, MAX_PROFILE_NAME_LENGTH)
     const imageUrl = URL.createObjectURL(image)
     imageUrlsRef.current.push(imageUrl)
 
@@ -107,7 +141,17 @@ function App() {
 
     setProfiles((currentProfiles) => [
       ...currentProfiles,
-      { name: profileName || defaultName, imageUrl },
+      {
+        name: profileName.slice(0, MAX_PROFILE_NAME_LENGTH) || defaultName, imageUrl,
+        race: '',
+        age: '',
+        taille: '',
+        robe: '',
+        poids: '',
+        contacts: '',
+        antecedentsMedicaux: '',
+        maladies: '',
+      },
     ])
     setError('')
   }
@@ -120,7 +164,7 @@ function App() {
   // MOTS-CLÉS : formulaire d'ajout, validation du nom, ouverture du sélecteur.
   function handleContinueAddingProfile(event) {
     event.preventDefault()
-    const profileName = newProfileName.trim()
+    const profileName = newProfileName.trim().slice(0, MAX_PROFILE_NAME_LENGTH)
     if (!profileName) {
       setAddProfileError('Veuillez renseigner le nom du cheval.')
       return
@@ -151,7 +195,7 @@ function App() {
   }
 
   function saveEditingProfileName() {
-    const name = editingProfileName.trim()
+    const name = editingProfileName.trim().slice(0, MAX_PROFILE_NAME_LENGTH)
     if (!name) {
       setEditingNameError('Veuillez renseigner le nom du profil.')
       return
@@ -173,11 +217,31 @@ function App() {
     setEditingNameError('')
   }
 
+function updateSelectedProfile(field, value) {
+  setProfiles((currentProfiles) =>
+    currentProfiles.map((profile) =>
+      profile.imageUrl === selectedProfile.imageUrl
+        ? { ...profile, [field]: value}
+      : profile
+    )
+  )
+
+  setSelectedProfile((currentProfile) => ({
+    ...currentProfile,
+    [field]: value,
+  }))
+}
+
   return (
-    <div className="transition-pages">
-      {/* Page d'accueil en arrière-plan. */}
+    <>
       <div className="page-accueil">
-        <Accueil />
+        <Accueil
+        selectedProfile={selectedProfile}
+        onChangePage={setCurrentPage}
+        onUpdateProfile={updateSelectedProfile}
+        maxProfileNameLength={MAX_PROFILE_NAME_LENGTH}
+        onNameLimitReached={showProfileNameLimitFeedback}
+        />
       </div>
 
       {/* Sélection des profils, au premier plan. */}
@@ -247,6 +311,7 @@ function App() {
         const centerOffset = itemCenter - listCenter
 
         if (Math.abs(centerOffset) <= Math.min(16, itemRect.width * 0.1)) {
+          setSelectedProfile(profile)
           setCurrentPage('accueil')
         } else {
           list.scrollTo({
@@ -275,18 +340,25 @@ function App() {
          <span className="profile-name profile-name-measure" aria-hidden="true">
            {editingProfileName || '\u00a0'}
          </span>
-         <input
+         <textarea
+           ref={editingProfileNameInputRef}
            autoFocus
            className="profile-name profile-name-input"
-           type="text"
            inputMode="text"
-           enterKeyHint="done"
+           rows={1}
+           spellCheck={false}
+           autoCorrect="off"
+           autoCapitalize="off"
            aria-label={`Modifier le nom de ${profile.name}`}
            aria-invalid={Boolean(editingNameError)}
            aria-describedby={editingNameError ? 'editing-profile-name-error' : undefined}
            value={editingProfileName}
            onChange={(event) => {
-             setEditingProfileName(event.target.value)
+             const value = event.target.value
+             if (value.length > MAX_PROFILE_NAME_LENGTH) {
+               showProfileNameLimitFeedback(event.currentTarget)
+             }
+             setEditingProfileName(value.slice(0, MAX_PROFILE_NAME_LENGTH))
              setEditingNameError('')
            }}
            onKeyDown={(event) => {
@@ -298,7 +370,6 @@ function App() {
              }
            }}
          />
-         <div className="profile-edit-indicator" aria-hidden="true" />
        </div>
    ) : (
      <p className="profile-name">{profile.name}</p>
@@ -361,7 +432,7 @@ function App() {
             const profileToEdit = profiles.find((profile) => profile.imageUrl === profileId)
             if (!profileToEdit) return
 
-            setEditingProfileName(profileToEdit.name)
+            setEditingProfileName(profileToEdit.name.slice(0, MAX_PROFILE_NAME_LENGTH))
             setEditingNameError('')
             setEditingProfile(profileId)
             setIsEditing(true)
@@ -414,10 +485,17 @@ function App() {
               id="new-profile-name"
               type="text"
               inputMode="text"
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
               enterKeyHint="done"
               value={newProfileName}
               onChange={(event) => {
-                setNewProfileName(event.target.value)
+                const value = event.target.value
+                if (value.length > MAX_PROFILE_NAME_LENGTH) {
+                  showProfileNameLimitFeedback(event.currentTarget)
+                }
+                setNewProfileName(value.slice(0, MAX_PROFILE_NAME_LENGTH))
                 setAddProfileError('')
               }}
               autoFocus
@@ -446,7 +524,7 @@ function App() {
         </div>
       )}
       </main>
-    </div>
+    </>
   )
 }
 
