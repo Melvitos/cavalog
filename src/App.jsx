@@ -234,7 +234,7 @@ function updateSelectedProfile(field, value) {
 
   return (
     <>
-      <div className="page-accueil">
+      <div className="conteneur-page-accueil">
         <Accueil
         selectedProfile={selectedProfile}
         onChangePage={setCurrentPage}
@@ -245,13 +245,19 @@ function updateSelectedProfile(field, value) {
       </div>
 
       {/* Sélection des profils, au premier plan. */}
-      <main className={`page-profils ${currentPage === 'accueil' ? 'page-profils--sortie' : ''}`}>
+      <main className={`page-profils ${currentPage === 'page-accueil' ? 'page-profils--sortie' : ''}`}>
       {/* MOTS-CLÉS : titre et en-tête de l'écran d'accueil. */}
       <h1 className="titre" aria-live="polite">
-        <span className={`titre__label ${isEditing ? '' : 'is-visible'}`} aria-hidden={isEditing}>
+        <span
+          className={`titre__label ${isEditing ? '' : 'is-visible'}`}
+          aria-hidden={isEditing}
+        >
           Qui est-ce ?
         </span>
-        <span className={`titre__label ${isEditing ? 'is-visible' : ''}`} aria-hidden={!isEditing}>
+        <span
+          className={`titre__label ${isEditing ? 'is-visible' : ''}`}
+          aria-hidden={!isEditing}
+        >
           Modifier
         </span>
       </h1>
@@ -312,7 +318,7 @@ function updateSelectedProfile(field, value) {
 
         if (Math.abs(centerOffset) <= Math.min(16, itemRect.width * 0.1)) {
           setSelectedProfile(profile)
-          setCurrentPage('accueil')
+          setCurrentPage('page-accueil')
         } else {
           list.scrollTo({
             left: list.scrollLeft + centerOffset,

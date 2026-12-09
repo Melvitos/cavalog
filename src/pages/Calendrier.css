@@ -1,0 +1,93 @@
+.page-calendrier {
+  position: relative;
+  height: 100%;
+  background-color: #afb4c7;
+  box-sizing: border-box;
+}
+
+.barre-semaine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  width: 80%;
+  margin: 20px auto;
+  padding: 6px 15px;
+
+  background-color: #D8C6A8;
+  border-radius: 30px;
+}
+
+.barre-semaine__dates {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+
+  font-family: 'Nunito', sans-serif;
+  color: white;
+}
+
+.barre-semaine__dates span {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.barre-semaine__dates strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.barre-semaine__fleche {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.barre-semaine__fleche img {
+  width: 25px;
+  height: 25px;
+  display: block;
+}
+
+.barre-semaine__fleche--gauche img {
+    transform: rotate(180deg);
+}
+
+/* Animation de droite vers gauche */
+.slide-droite-gauche {
+  animation: slideDroiteGauche 0.25s ease-out;
+}
+
+/* Animation de gauche vers droite */
+.slide-gauche-droite {
+  animation: slideGaucheDroite 0.25s ease-out;
+}
+
+@keyframes slideDroiteGauche {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideGaucheDroite {
+  from {
+    transform: translateX(-40px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}

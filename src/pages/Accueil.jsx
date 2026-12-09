@@ -1,4 +1,8 @@
+import './Accueil.css'
+
 import { useLayoutEffect, useRef, useState } from 'react'
+import Calendrier from './Calendrier'
+import Fiche from './Fiche'
 // useState mémorise une information qui peut changer //
 
 function Accueil({
@@ -10,11 +14,11 @@ function Accueil({
 }) {
     // activeTab contient le nom de l'onglet actuellement sélectionné //
     // setActiveTab permet de modifier cette info //
-    const [activeTab, setActiveTab] = useState('accueil')
+    const [activeTab, setActiveTab] = useState('page-accueil')
     const [ficheOuverte, setFicheOuverte] = useState(false)
     const profileNameRef = useRef(null)
     const ordrePages = {
-      accueil : 0,
+      'page-accueil': 0,
       calendrier: 1,
       exercices: 2
     };
@@ -51,35 +55,15 @@ function Accueil({
 
   return (
     <>
-      <section className="page-fiche">
-        <button
-        className="bouton-retour-fiche"
-        onClick={() => setFicheOuverte(false)}
-      >
-        <img src="/icons/arrow-right.svg" alt="" />
-      </button>
-      
-        <div className="fiche-champ">
-          <label htmlFor="fiche-nom">Nom</label>
-          <input
-            id="fiche-nom"
-            type="text"
-            value={selectedProfile?.name || ''}
-            spellCheck={false}
-            autoCorrect="off"
-            autoCapitalize="off"
-            onChange={(event) => {
-              const value = event.target.value
-              if (value.length > maxProfileNameLength) {
-                onNameLimitReached(event.currentTarget)
-              }
-              onUpdateProfile('name', value.slice(0, maxProfileNameLength))
-            }}
-            />
-          </div>
-      </section>
+      <Fiche
+        selectedProfile={selectedProfile}
+        onClose={() => setFicheOuverte(false)}
+        onUpdateProfile={onUpdateProfile}
+        maxProfileNameLength={maxProfileNameLength}
+        onNameLimitReached={onNameLimitReached}
+      />
 
-    <main className={`accueil ${ficheOuverte ? 'accueil--sortie' : ''}`}>
+    <main className={`page-accueil ${ficheOuverte ? 'page-accueil--sortie' : ''}`}>
 
       <div className="zone-pages">
         <div
@@ -106,6 +90,12 @@ function Accueil({
                   {selectedProfile.name}
                 </div>
 
+                {selectedProfile.race && (
+                  <p className="profil-actif__race">
+                    {selectedProfile.race}
+                  </p>
+                )}
+
                 <button
                   className="bouton-voir-fiche"
 
@@ -131,9 +121,7 @@ function Accueil({
           </section>
 
           {/* Page calendrier */}
-          <section className="page-slide">
-            <h2>Calendrier</h2>
-          </section>
+          <Calendrier />
 
           {/* Page exercices */}
           <section className="page-slide">
@@ -146,10 +134,10 @@ function Accueil({
       <nav className="barre-navigation">
 
         <button
-          className={`bouton-navigation ${activeTab === 'accueil' ? 'active' : ''}`}
-          onClick={() => setActiveTab('accueil')}
+          className={`bouton-navigation ${activeTab === 'page-accueil' ? 'active' : ''}`}
+          onClick={() => setActiveTab('page-accueil')}
         >
-          <img src="/icons/accueil.svg" alt="Accueil" />
+          <img src="/icons/accueil.svg" alt="Page d'accueil" />
         </button>
 
         <button
@@ -167,7 +155,7 @@ function Accueil({
         </button>
 
         <span
-          className={`indicateur-navigation ${activeTab === 'accueil' ? 'onglet-accueil' : activeTab}`}
+          className={`indicateur-navigation ${activeTab === 'page-accueil' ? 'onglet-page-accueil' : activeTab}`}
         ></span>
 
       </nav>

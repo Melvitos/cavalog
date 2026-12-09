@@ -1,0 +1,18 @@
+.page-accueil {
+    background-color: #8BABBC;
+}
+
+.profil-actif__race {
+  position: absolute;
+  left: 133px;
+  top: calc(10% + 36px);
+
+  /* Empêche le texte de revenir à la ligne */
+  white-space: nowrap;
+  
+  font-family: 'Nunito', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: #E9E3D5;
+  margin: 0;
+}

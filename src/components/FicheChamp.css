@@ -1,0 +1,53 @@
+
+.fiche-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0px;
+  font-family: 'Nunito', sans-serif;
+  margin-bottom: 28px;
+}
+
+
+.fiche-champ label {
+  font-size: 20px;
+  font-weight: 700;
+  color: #7899AA;
+}
+
+.fiche-champ input {
+  font-family: 'Nunito', sans-serif;
+  font-size: 25px;
+  font-weight: 700;
+  color: #344653;
+
+  background: transparent;
+  border: none;
+  border-radius: 0;
+
+  padding: 10px 12px;
+  outline: none;
+}
+
+.fiche-champ label {
+  display: block;
+  margin: 0;
+  padding: 0;
+  line-height: 1.2;
+}
+
+.fiche-champ input {
+  display: block;
+  margin: 0;
+  padding: 0;
+  line-height: 1.2;
+  margin-top: -5px;
+  border-bottom: 1px solid #7899AA;
+  width: 90%;
+  box-sizing: border-box;
+}
+
+.page-fiche {
+    padding-top: 80px;
+    padding-left: 10px;
+    padding-right: 10px;
+}

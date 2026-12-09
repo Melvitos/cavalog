@@ -1,0 +1,3 @@
+.bouton-retour-fiche img {
+  transform: rotate(180deg) translateX(2px);
+}
