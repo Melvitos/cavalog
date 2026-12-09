@@ -63,7 +63,7 @@ function Accueil({
         onNameLimitReached={onNameLimitReached}
       />
 
-    <main className={`page-accueil ${ficheOuverte ? 'page-accueil--sortie' : ''}`}>
+    <main className={`page-accueil page-accueil--${activeTab} ${ficheOuverte ? 'page-accueil--sortie' : ''}`}>
 
       <div className="zone-pages">
         <div
@@ -137,21 +137,21 @@ function Accueil({
           className={`bouton-navigation ${activeTab === 'page-accueil' ? 'active' : ''}`}
           onClick={() => setActiveTab('page-accueil')}
         >
-          <img src="/icons/accueil.svg" alt="Page d'accueil" />
+          <span className="icone-navigation icone-accueil"/>
         </button>
 
         <button
           className={`bouton-navigation ${activeTab === 'calendrier' ? 'active' : ''}`}
           onClick={() => setActiveTab('calendrier')}
         >
-          <img src="/icons/calendrier.svg" alt="Calendrier" />
+          <span className="icone-navigation icone-calendrier" />
         </button>
 
         <button
           className={`bouton-navigation ${activeTab === 'exercices' ? 'active' : ''}`}
           onClick={() => setActiveTab('exercices')}
         >
-          <img src="/icons/exercices.svg" alt="Exercices" />
+          <span className="icone-navigation icone-exercices" />
         </button>
 
         <span

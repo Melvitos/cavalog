@@ -3,7 +3,17 @@ import { useState } from 'react';
 
 function Calendrier() {
   const [dateActuelle, setDateActuelle] = useState(new Date());
-  const [sensAnimation, setSensAnimation] = useState ('');
+  const [sensAnimation, setSensAnimation] = useState('');
+  const [jourSelectionne, setJourSelectionne] = useState(new Date());
+
+  // Vérifier si deux dates correspondent au même jour
+  const memeJour = (date1, date2) => {
+    return (
+      date1.getDate() === date2.getDate() &&
+      date1.getMonth() === date2.getMonth() &&
+      date1.getFullYear() === date2.getFullYear()
+    );
+  };
 
   // Trouver le lundi de la semaine
   const getDebutSemaine = (date) => {
@@ -21,6 +31,19 @@ function Calendrier() {
   const finSemaine = new Date(debutSemaine);
   finSemaine.setDate(finSemaine.getDate() + 6);
 
+  const joursSemaine = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(debutSemaine);
+    date.setDate(date.getDate() + index);
+
+    return {
+      date,
+      nom: new Intl.DateTimeFormat('fr-FR', {
+        weekday: 'short',
+      }).format(date).replace('.', ''),
+      numero: date.getDate(),
+    };
+  });
+
   // Formater les dates
   const formatDate = (date) => {
     return new Intl.DateTimeFormat('fr-FR', {
@@ -32,7 +55,7 @@ function Calendrier() {
   // Changer de semaine
   const changerSemaine = (decalage) => {
     setSensAnimation(
-        decalage < 0 ? 'slide-droite-gauche' : 'slide-gauche-droite'
+      decalage < 0 ? 'slide-gauche-droite' : 'slide-droite-gauche'
     );
 
     const nouvelleDate = new Date(dateActuelle);
@@ -42,22 +65,21 @@ function Calendrier() {
 
   return (
     <section className="page-slide page-calendrier">
-
       <div className="barre-semaine">
-
         <button
           className="barre-semaine__fleche barre-semaine__fleche--gauche"
           onClick={() => changerSemaine(-1)}
         >
-            <img src="/icons/arrow-right.svg" alt="Semaine précédente" />
+          <img src="/icons/arrow-right.svg" alt="Semaine précédente" />
         </button>
 
-        <div
-            key={dateActuelle.getTime()}
-            className={`barre-semaine__dates ${sensAnimation}`}
-        >
+        <div className="barre-semaine__dates">
           <span>Semaine du</span>
-          <strong>
+
+          <strong
+            key={dateActuelle.getTime()}
+            className={sensAnimation}
+          >
             {debutSemaine.getMonth() === finSemaine.getMonth()
               ? `${debutSemaine.getDate()} au ${formatDate(finSemaine)}`
               : `${formatDate(debutSemaine)} au ${formatDate(finSemaine)}`}
@@ -68,10 +90,39 @@ function Calendrier() {
           className="barre-semaine__fleche barre-semaine__fleche--droite"
           onClick={() => changerSemaine(1)}
         >
-            <img src= "/icons/arrow-right.svg" alt="Semaine suivante" />
+          <img src="/icons/arrow-right.svg" alt="Semaine suivante" />
         </button>
-
       </div>
+
+      <div
+        key={dateActuelle.getTime()}
+        className={`jours-semaine ${sensAnimation}`}
+      >
+        {joursSemaine.map((jour) => {
+          const estAujourdHui = memeJour(jour.date, new Date());
+          const estSelectionne = memeJour(jour.date, jourSelectionne);
+
+          return (
+            <button
+              type="button"
+              className={`jour-semaine ${estAujourdHui ? 'jour-semaine--aujourdhui' : ''}`}
+              key={jour.date.toISOString()}
+              onClick={() => setJourSelectionne(jour.date)}
+            >
+              <span className="jour-semaine__nom">
+                {jour.nom}
+              </span>
+
+              <strong className={`jour-semaine__numero ${estSelectionne ? 'jour-semaine__numero--selectionne' : ''}`}>
+                {jour.numero}
+              </strong>
+            </button>
+          );
+        })}
+      </div>
+
+<div className="calendrier__fond">
+</div>
 
     </section>
   );

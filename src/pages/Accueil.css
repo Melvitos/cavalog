@@ -1,5 +1,26 @@
 .page-accueil {
-    background-color: #8BABBC;
+  background-color: var(--couleur-onglet-selectionne, #8BABBC);
+}
+
+.page-accueil--page-accueil,
+.page-accueil--exercices {
+  --couleur-onglet-selectionne: #8BABBC;
+}
+
+.page-accueil--calendrier {
+  --couleur-onglet-selectionne: #afb4c7;
+}
+
+.page-accueil--page-accueil {
+  --position-fond-page: 0%;
+}
+
+.page-accueil--calendrier {
+  --position-fond-page: 50%;
+}
+
+.page-accueil--exercices {
+  --position-fond-page: 100%;
 }
 
 .profil-actif__race {
@@ -15,4 +36,37 @@
   font-weight: 600;
   color: #E9E3D5;
   margin: 0;
+}
+
+
+.icone-navigation {
+  display: block;
+  width: var(--taille-icone-navigation);
+  height: var(--taille-icone-navigation);
+
+  background-color: var(--couleur-onglet-selectionne);
+
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+/* Fichiers SVG */
+.icone-accueil {
+  mask-image: url('/icons/accueil.svg');
+  -webkit-mask-image: url('/icons/accueil.svg');
+}
+
+.icone-calendrier {
+  mask-image: url('/icons/calendrier.svg');
+  -webkit-mask-image: url('/icons/calendrier.svg');
+}
+
+.icone-exercices {
+  mask-image: url('/icons/exercices.svg');
+  -webkit-mask-image: url('/icons/exercices.svg');
 }
