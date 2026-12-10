@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import './Exercices.css'
+import ExerciceCard from '../components/ExerciceCard';
 
 function Exercices() {
     const [ongletActif, setOngletActif] = useState(0);
@@ -30,7 +31,7 @@ function Exercices() {
         </div>
 
 <div className="exercices__filtres">
-  {['Tous', 'Saut', 'Dressage', 'Travail monté', 'Travail à pied'].map((filtre) => (
+  {['Tous', 'Saut', 'Dressage', 'Travail de soi', 'Travail à pied'].map((filtre) => (
     <button
       key={filtre}
       className={filtreActif === filtre ? 'actif' : ''}
@@ -45,6 +46,11 @@ function Exercices() {
     <button className="exercices__creer">
         + Créer un exercice
     </button>
+)}
+
+{ongletActif === 1 &&
+ (filtreActif === 'Tous' || filtreActif === 'Dressage') && (
+    <ExerciceCard />
 )}
 
     </section>

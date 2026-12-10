@@ -1,0 +1,60 @@
+.exercice-card__icone {
+    width: 70px;
+    height: 70px;
+    background-color: #E9E3D5;
+    border-radius: 12px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #385B43;
+
+    margin-left: 20px;
+}
+
+.exercice-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 10px;
+}
+
+.exercice-card__infos h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    font-family: 'Nunito', sans-serif;
+    color: #385B43;
+}
+
+.exercice-card__infos p {
+    margin: 4px 0 0;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    color: #385B43;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.exercice-card__details {
+    margin-left: auto;
+
+    background: none;
+    border: none;
+    padding: 8px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+}
+
+.exercice-card__details img {
+    width: 24px;
+    height: 24px;
+    margin-right: 10px;
+}

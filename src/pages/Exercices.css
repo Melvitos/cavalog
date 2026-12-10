@@ -1,5 +1,5 @@
 .page-exercices {
-  background-color: var(--couleur-onglet-selectionne, rgb(209, 183, 125));
+  background-color: rgb(209, 183, 125);
 }
 
 .page-accueil--exercices {
