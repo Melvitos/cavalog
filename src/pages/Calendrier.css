@@ -3,7 +3,8 @@
   height: 100%;
   background-color: #afb4c7;
   box-sizing: border-box;
-  position: relative;
+  overflow: hidden;
+  isolation: isolate;
 }
 
 .barre-semaine {
@@ -167,13 +168,13 @@
 }
 
 .calendrier__fond {
-  position: fixed;
-  bottom: 0;
+  position: absolute;
+  top: 205px;
+  bottom: -100px;
   left: 0;
   width: 100%;
-  height: 70%;
   background-color: #D8C6A8;
-  border-radius: 20px 20px 0 0;
+  border-radius: 20px;
   z-index: 0;
   pointer-events: none;
 }

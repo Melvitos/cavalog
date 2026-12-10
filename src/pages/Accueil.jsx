@@ -2,6 +2,7 @@ import './Accueil.css'
 
 import { useLayoutEffect, useRef, useState } from 'react'
 import Calendrier from './Calendrier'
+import Exercices from './Exercices'
 import Fiche from './Fiche'
 // useState mémorise une information qui peut changer //
 
@@ -124,9 +125,7 @@ function Accueil({
           <Calendrier />
 
           {/* Page exercices */}
-          <section className="page-slide">
-            <h2>Exercices</h2>
-          </section>
+          <Exercices />
 
         </div>
       </div>

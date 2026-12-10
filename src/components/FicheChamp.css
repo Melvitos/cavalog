@@ -4,7 +4,9 @@
   flex-direction: column;
   gap: 0px;
   font-family: 'Nunito', sans-serif;
-  margin-bottom: 28px;
+
+  /* L'espace entre chaque champ */
+  margin-bottom: 38px;
 }
 
 
@@ -46,8 +48,30 @@
   box-sizing: border-box;
 }
 
-.page-fiche {
-    padding-top: 80px;
-    padding-left: 10px;
-    padding-right: 10px;
+.fiche-champ textarea {
+  font-family: 'Nunito', sans-serif;
+  font-size: 25px;
+  font-weight: 700;
+  color: #344653;
+
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #7899AA;
+  border-radius: 0;
+
+  padding: 0;
+  margin-top: -5px;
+  width: 90%;
+  box-sizing: border-box;
+
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.2;
+  min-height: 0;
+  height: 0;
+}
+
+.fiche-champ--multiline textarea {
+  min-height: calc(1.2em + 1px);
 }

@@ -1,3 +1,43 @@
+.page-fiche {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  background-color: #DAF3FF;
+}
+
+.page-fiche__contenu {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 80px 10px 24px;
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+
+.page-fiche__contenu::-webkit-scrollbar {
+  display: none;
+}
+
+.bouton-retour-fiche {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 45px;
+  height: 45px;
+  border: none;
+  border-radius: 50%;
+  background-color: #344653;
+  cursor: pointer;
+}
+
 .bouton-retour-fiche img {
+  width: 22px;
+  height: 22px;
   transform: rotate(180deg) translateX(2px);
 }

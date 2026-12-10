@@ -1,9 +1,14 @@
+.conteneur-page-accueil {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
 .page-accueil {
   background-color: var(--couleur-onglet-selectionne, #8BABBC);
 }
 
-.page-accueil--page-accueil,
-.page-accueil--exercices {
+.page-accueil--page-accueil {
   --couleur-onglet-selectionne: #8BABBC;
 }
 
@@ -17,10 +22,6 @@
 
 .page-accueil--calendrier {
   --position-fond-page: 50%;
-}
-
-.page-accueil--exercices {
-  --position-fond-page: 100%;
 }
 
 .profil-actif__race {

@@ -983,9 +983,9 @@ main.page-accueil {
 /* Zone qui masque les pages hors écran */
 .zone-pages {
   position: absolute;
-  inset: 0 0 100px;
+  inset: 0;
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: hidden;
   box-sizing: border-box;
 }
 
@@ -1057,13 +1057,6 @@ main.page-accueil {
   filter: drop-shadow(1px 1px 2px rgba(0, 0, 0, 0.3));
 }
 
-.page-fiche {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-color: #DAF3FF;
-}
-
 .page-accueil {
   position: absolute;
   inset: 0;
@@ -1075,30 +1068,6 @@ main.page-accueil {
 .page-accueil--sortie {
   transform: translateX(calc(-100% - 50px));
   box-shadow: 4px 0 12px rgba(0, 0, 0, 0.25);
-}
-
-.bouton-retour-fiche {
-  position: absolute;
-  top: 20px;
-  left: 20px;
-
-  width: 45px;
-  height: 45px;
-  border: none;
-  border-radius: 50%;
-  background-color: #344653;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  cursor: pointer;
-}
-
-.bouton-retour-fiche img {
-  width: 22px;
-  height: 22px;
-  transform: rotate(180deg);
 }
 
 .barre-navigation {
