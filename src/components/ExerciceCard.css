@@ -11,6 +11,7 @@
     color: #385B43;
 
     margin-left: 20px;
+    flex-shrink: 0;
 }
 
 .exercice-card {
@@ -51,6 +52,8 @@
     justify-content: center;
 
     cursor: pointer;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+
 }
 
 .exercice-card__details img {

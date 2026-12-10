@@ -984,8 +984,7 @@ main.page-accueil {
 .zone-pages {
   position: absolute;
   inset: 0;
-  overflow-x: hidden;
-  overflow-y: hidden;
+  overflow: clip;
   box-sizing: border-box;
 }
 

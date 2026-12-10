@@ -1,5 +1,14 @@
 .page-exercices {
   background-color: rgb(209, 183, 125);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  padding-bottom: 115px;
+  box-sizing: border-box;
+}
+
+.page-exercices::-webkit-scrollbar {
+    display: none;
 }
 
 .page-accueil--exercices {
