@@ -1,5 +1,5 @@
+import { useEffect, useRef } from 'react'
 import './FicheChamp.css'
-import { useRef, useEffect } from 'react'
 
 function FicheChamp({
   label,
@@ -16,6 +16,7 @@ function FicheChamp({
 
   useEffect(() => {
     if (textareaRef.current) {
+      // Ajuste la hauteur au contenu pour garder le texte entièrement visible.
       textareaRef.current.style.height = 'auto'
       textareaRef.current.style.height =
         `${textareaRef.current.scrollHeight + 1}px`
@@ -54,9 +55,6 @@ function FicheChamp({
       )}
     </div>
   )
-
-
-
 }
 
 export default FicheChamp

@@ -1,6 +1,5 @@
-import './Fiche.css';
-
 import FicheChamp from '../components/FicheChamp'
+import './Fiche.css'
 
 function Fiche({
   selectedProfile,
@@ -11,10 +10,7 @@ function Fiche({
 }) {
   return (
     <section className="page-fiche">
-      <button
-        className="bouton-retour-fiche"
-        onClick={onClose}
-      >
+      <button className="bouton-retour-fiche" onClick={onClose}>
         <img src="/icons/arrow-right.svg" alt="" />
       </button>
 
@@ -78,7 +74,6 @@ function Fiche({
           multiline
         />
       </div>
-    
     </section>
   )
 }

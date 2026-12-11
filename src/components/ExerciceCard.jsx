@@ -1,13 +1,23 @@
 
-import './ExerciceCard.css';
+import './ExerciceCard.css'
 
-function ExerciceCard({ titre, categorie, icone: Icone, visible }) {
-  
-  if (!visible) return null;
+function ExerciceCard({
+  titre,
+  categorie,
+  icone: Icone,
+  visible,
+  onDetails,
+  objectif,
+  deroulement,
+  difficulte,
+  duree,
+  materiel,
+  allure,
+}) {
+  if (!visible) return null
 
   return (
     <div className="exercice-card">
-
       <div className="exercice-card__icone">
         {Icone && <Icone size={32} />}
       </div>
@@ -17,12 +27,26 @@ function ExerciceCard({ titre, categorie, icone: Icone, visible }) {
         <p>{categorie}</p>
       </div>
 
-      <button className="exercice-card__details">
+      <button
+        className="exercice-card__details"
+        onClick={() =>
+          onDetails({
+            titre,
+            categorie,
+            icone: Icone,
+            objectif,
+            deroulement,
+            difficulte,
+            duree,
+            materiel,
+            allure,
+          })
+        }
+      >
         <img src="/icons/arrow-right.svg" alt="" />
       </button>
-
     </div>
-  );
+  )
 }
 
-export default ExerciceCard;
+export default ExerciceCard

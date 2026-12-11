@@ -71,3 +71,26 @@
   mask-image: url('/icons/exercices.svg');
   -webkit-mask-image: url('/icons/exercices.svg');
 }
+
+/* Conteneur des deux écrans */
+.conteneur-transition {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Seul l'écran principal glisse ; les détails restent fixes dans la fenêtre. */
+.conteneur-transition--detail > .page-accueil {
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
+/* Écran d'accueil */
+.conteneur-transition > .page-accueil {
+  width: 100%;
+  min-width: 100%;
+  height: 100%;
+  z-index: 2;
+}

@@ -1,0 +1,276 @@
+.page-in-exercice {
+  /* Pour pas que le bouton retour chevauche le contenu de la page */
+  padding-top: 70px;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  padding-bottom: 115px;
+}
+
+/* Pour masquer la barre de scrolling dans Chrome */
+.page-in-exercice::-webkit-scrollbar {
+  display: none;
+}
+
+/* En-tête de la fiche */
+.exercice__retour {
+  border: none;
+  background: none;
+  color: #385B43;
+  font-family: 'Nunito', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 10px 0;
+  margin: 10px 20px;
+}
+
+.exercice__entete {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px 20px;
+}
+
+.exercice__icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 65px;
+  height: 65px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background-color: #E9E3D5;
+  color: #385B43;
+}
+
+.exercice__icone--choix {
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  font-size: 30px;
+}
+
+.exercice__icone--choix.est-ouvert {
+  outline: 3px solid #385B43;
+  outline-offset: 3px;
+}
+
+.exercice__entete-champs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.page-in-exercice input,
+.page-in-exercice textarea,
+.page-in-exercice select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(56, 91, 67, 0.25);
+  border-radius: 10px;
+  background-color: #F0EBDD;
+  color: #385B43;
+  font-family: 'Nunito', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.page-in-exercice input::placeholder,
+.page-in-exercice textarea::placeholder {
+  color: #82947A;
+  opacity: 1;
+}
+
+.page-in-exercice .exercice__champ--vide {
+  color: #82947A;
+}
+
+.page-in-exercice textarea {
+  min-height: 84px;
+  resize: none;
+  line-height: 1.5;
+}
+
+.page-in-exercice input:focus-visible,
+.page-in-exercice textarea:focus-visible,
+.page-in-exercice select:focus-visible {
+  outline: 2px solid #385B43;
+  outline-offset: 1px;
+}
+
+.exercice__choix-icones {
+  margin: 0 20px;
+  padding: 0 14px;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  border-radius: 16px;
+  background-color: #E9E3D5;
+  pointer-events: none;
+
+  transition:
+    max-height 0.4s ease,
+    padding 0.4s ease,
+    margin 0.4s ease,
+    opacity 0.25s ease;
+}
+
+.exercice__choix-icones.est-ouvert {
+  max-height: 600px;
+  margin: 0 20px 15px;
+  padding: 14px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.exercice__choix-icones > p {
+  margin: 0 0 10px;
+  color: #385B43;
+  font-family: 'Nunito', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.exercice__choix-icones-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 8px;
+}
+
+.exercice__choix-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background-color: #F0EBDD;
+  color: #385B43;
+  cursor: pointer;
+}
+
+.exercice__choix-icone:hover,
+.exercice__choix-icone--actif {
+  border-color: #385B43;
+  background-color: #D8C6A8;
+}
+
+.exercice__choix-icone:focus-visible {
+  outline: 2px solid #385B43;
+  outline-offset: 2px;
+}
+
+.exercice__entete h2 {
+  margin: 0;
+  color: #385B43;
+  font-family: 'Nunito', sans-serif;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.exercice__entete p {
+  margin: 5px 0 0;
+  color: #385B43;
+  font-family: 'Nunito', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Sections */
+.exercice__section {
+  margin: 15px 20px;
+  padding: 18px;
+  border-radius: 16px;
+  background-color: #E9E3D5;
+}
+
+.exercice__section h3 {
+  margin: 0 0 12px;
+  color: #385B43;
+  font-family: 'Nunito', sans-serif;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.exercice__section p,
+.exercice__section li {
+  color: #385B43;
+  font-family: 'Nunito', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.exercice__section ol {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.exercice__section li {
+  padding-left: 4px;
+  margin-bottom: 8px;
+}
+
+.exercice__section li:last-child {
+  margin-bottom: 0;
+}
+
+/* Informations */
+.exercice__informations {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.exercice__information {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: #F0EBDD;
+}
+
+.exercice__information h4 {
+  margin: 0 0 5px;
+  color: #82947A;
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.exercice__information p {
+  margin: 0;
+  color: #385B43;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.bouton-retour-fiche--exercice {
+  background-color: #385B43;
+}
+
+.exercice__information-titre {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #82947A;
+  margin-bottom: 10px;
+}
+
+.exercice__information-titre h4 {
+  margin: 0;
+  color: #82947A;
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.exercice__information-titre svg {
+  flex-shrink: 0;
+}

@@ -1,2 +1,13 @@
 Empêche le texte d'être sur plusieurs lignes
     white-space: nowrap;
+
+Contenu d'un exercice de base
+    Pictogramme	Icône représentative
+    Nom de l'exercice
+    Catégorie	Saut, dressage, etc.
+    Objectif	Ce que l'exercice cherche à travailler
+    Déroulement	Étapes de réalisation
+    Difficulté	Niveau requis
+    Durée	Durée indicative
+    Matériel	Équipement nécessaire
+    Allure	Pas, trot, galop ou combinaison

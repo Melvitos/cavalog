@@ -5,10 +5,11 @@
   scrollbar-width: none;
   padding-bottom: 115px;
   box-sizing: border-box;
+  position: relative;
 }
 
 .page-exercices::-webkit-scrollbar {
-    display: none;
+  display: none;
 }
 
 .page-accueil--exercices {
@@ -17,85 +18,172 @@
 }
 
 .exercices__onglets {
-    position: relative;
-    display: flex;
-    width: 100%;
-    margin-top: 30px;
-    padding: 4px;
-    box-sizing: border-box;
+  position: relative;
+  display: flex;
+  width: 100%;
+  margin-top: 30px;
+  padding: 4px;
+  box-sizing: border-box;
 }
 
 .exercices__curseur {
-    position: absolute;
-    top: 7%;
-    bottom: 7px;
-    left: 10px;
-    width: calc(50% - 14px);
-    background-color: #E9E3D5;
-    border-radius: 12px;
-    transition: transform 0.3s ease;
+  position: absolute;
+  top: 7%;
+  bottom: 7px;
+  left: 10px;
+  width: calc(50% - 14px);
+  background-color: #E9E3D5;
+  border-radius: 12px;
+  transition: transform 0.3s ease;
 }
 
 .exercices__onglets button {
-    position: relative;
-    z-index: 1;
-    flex: 1;
-    padding: 12px 5px;
-    font-family: 'Nunito', sans-serif;
-    font-size: 18px;
-    font-weight: 800;
-    color: #385B43;
-    background: none;
-    border: none;
-    cursor: pointer;
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  padding: 12px 5px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: #385B43;
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
 .exercices__creer {
-    display: block;
-    width: 90%;
-    margin: 20px auto 0;
-    margin-top: 20px;
-    padding: 12px 20px;
-    border: none;
-    border-radius: 12px;
-    background-color: #E9E3D5;
-    color: #385B43;
-    font-family: 'Nunito', sans-serif;
-    font-size: 16px;
-    font-weight: 800;
-    cursor: pointer;
+  display: block;
+  width: 90%;
+  margin: 20px auto 0;
+  margin-top: 20px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 12px;
+  background-color: #E9E3D5;
+  color: #385B43;
+  font-family: 'Nunito', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
 }
 
 .exercices__filtres button {
-    padding: 6px 10px;
-    border: none;
-    border-radius: 20px;
-    background-color: #E9E3D5;
-    color: #385B43;
-    font-family: 'Nunito', sans-serif;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 20px;
+  background-color: #E9E3D5;
+  color: #385B43;
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 .exercices__filtres button.actif {
-    background-color: #385B43;
-    color: #F0EBDD;
+  background-color: #385B43;
+  color: #F0EBDD;
 }
 
 .exercices__filtres {
-
-    /* pour éloigner les filtres de ce qu'il y a autour d'eux */
-    padding: 4px 10px;
-
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
+  /* pour éloigner les filtres de ce qu'il y a autour d'eux */
+  padding: 4px 10px;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .exercices__filtres::-webkit-scrollbar {
-    display: none;
+  display: none;
+}
+
+.exercices__contenu {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  overflow: clip;
+  box-sizing: border-box;
+}
+
+.exercices__slider {
+  display: flex;
+  width: 200%;
+  align-items: flex-start;
+  transition: transform 0.25s ease-in-out;
+}
+
+.exercices__page {
+  width: 50%;
+  min-width: 50%;
+  box-sizing: border-box;
+}
+
+.page-in-exercice {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  background-color: rgb(209, 183, 125);
+  z-index: 1;
+}
+
+.exercices__ecrans {
+  display: flex;
+  width: 100%;
+}
+
+
+/* Barre de recherche */
+.exercices__recherche {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 90%;
+  margin: 16px auto;
+  padding: 11px 15px;
+  box-sizing: border-box;
+
+  background-color: #E9E3D5;
+  border: 2px solid transparent;
+  border-radius: 14px;
+
+  color: #385B43;
+  transition: border-color 0.2s ease;
+}
+
+/* Icône de recherche */
+.exercices__recherche svg {
+  flex-shrink: 0;
+}
+
+/* Champ de saisie */
+.exercices__recherche input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+
+  border: none;
+  outline: none;
+  background: transparent;
+
+  font-family: 'Nunito', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #385B43;
+}
+
+/* Texte indicatif */
+.exercices__recherche input::placeholder {
+  color: #82947A;
+  opacity: 1;
+}
+
+/* Lorsque le champ est sélectionné */
+.exercices__recherche:focus-within {
+  border-color: #385B43;
 }
