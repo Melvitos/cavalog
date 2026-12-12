@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   Activity,
   AlignHorizontalSpaceAround,
@@ -75,11 +75,69 @@ const iconesDisponibles = {
 function Exercices({
   onOpenExercice,
   onCreateExercice,
+  onRetourCalendrier,
+  onAjouterCalendrier,
   mesExercices = [],
+  modeAjoutCalendrier = false,
 }) {
   const [ongletActif, setOngletActif] = useState(0)
   const [filtreActif, setFiltreActif] = useState('Tous')
   const [recherche, setRecherche] = useState('')
+  const pagesRef = useRef([])
+  const transitionOngletEnCours = useRef(false)
+  const [hauteurContenu, setHauteurContenu] = useState(0)
+
+  useLayoutEffect(() => {
+    const pageActive = pagesRef.current[ongletActif]
+
+    if (!pageActive) return
+
+    const ajusterHauteur = () => {
+      const nouvelleHauteur = pageActive.scrollHeight
+      setHauteurContenu((hauteurActuelle) =>
+        transitionOngletEnCours.current && nouvelleHauteur < hauteurActuelle
+          ? hauteurActuelle
+          : nouvelleHauteur
+      )
+    }
+
+    ajusterHauteur()
+
+    const observer = new ResizeObserver(ajusterHauteur)
+    observer.observe(pageActive)
+
+    return () => observer.disconnect()
+  }, [ongletActif, mesExercices, filtreActif, recherche])
+
+  const changerOnglet = (index) => {
+    if (index === ongletActif) return
+
+    transitionOngletEnCours.current = true
+    const pageCible = pagesRef.current[index]
+    if (pageCible) {
+      const hauteurCible = pageCible.scrollHeight
+      setHauteurContenu((hauteurActuelle) =>
+        Math.max(hauteurActuelle, hauteurCible)
+      )
+    }
+
+    setOngletActif(index)
+  }
+
+  const terminerTransitionOnglet = (event) => {
+    if (
+      event.target !== event.currentTarget ||
+      event.propertyName !== 'transform'
+    ) {
+      return
+    }
+
+    transitionOngletEnCours.current = false
+    const pageActive = pagesRef.current[ongletActif]
+
+    if (pageActive) setHauteurContenu(pageActive.scrollHeight)
+  }
+
   const rechercheNormalisee = normaliserTexte(recherche)
   const correspondAuFiltre = (titre, categorie) =>
     (filtreActif === 'Tous' || filtreActif === categorie) &&
@@ -87,7 +145,23 @@ function Exercices({
 
   return (
     <section className="page-slide page-exercices">
-      <div className="exercices__onglets">
+      {modeAjoutCalendrier && (
+        <>
+          <button
+            type="button"
+            className="bouton-retour-fiche exercices__retour-calendrier"
+            aria-label="Retour au calendrier"
+            onClick={onRetourCalendrier}
+          >
+            <img src="/icons/arrow-right.svg" alt="" />
+          </button>
+          <h2 className="exercices__titre-ajout">
+            Ajouter un exercice
+          </h2>
+        </>
+      )}
+
+  <div className="exercices__onglets">
         <div
           className="exercices__curseur"
           style={{
@@ -98,8 +172,8 @@ function Exercices({
           }}
         />
 
-        <button onClick={() => setOngletActif(0)}>Mes exercices</button>
-        <button onClick={() => setOngletActif(1)}>Exercices de base</button>
+        <button onClick={() => changerOnglet(0)}>Mes exercices</button>
+        <button onClick={() => changerOnglet(1)}>Exercices de base</button>
       </div>
 
       <div className="exercices__recherche">
@@ -112,52 +186,7 @@ function Exercices({
         />
       </div>
 
-      <div className="exercices__ecrans">
-        <div className="exercices__contenu">
-          <div
-            className="exercices__slider"
-            style={{
-              transform: `translateX(-${ongletActif * 50}%)`,
-            }}
-          >
-            {/* PAGE MES EXERCICES */}
-<div className="exercices__page">
-  <button
-    className="exercices__creer"
-    onClick={onCreateExercice}
-  >
-    + Créer un exercice
-  </button>
-
-  {mesExercices
-    .filter((exercice) =>
-      normaliserTexte(exercice.titre).includes(rechercheNormalisee)
-    )
-    .map((exercice) => {
-      const Icone = iconesDisponibles[exercice.iconeNom]
-
-      return (
-        <ExerciceCard
-          key={exercice.id}
-          titre={exercice.titre}
-          categorie={exercice.categorie}
-          icone={Icone}
-          objectif={exercice.objectif}
-          deroulement={exercice.deroulement}
-          difficulte={exercice.difficulte}
-          duree={exercice.duree}
-          materiel={exercice.materiel}
-          allure={exercice.allure}
-          visible={true}
-          onDetails={onOpenExercice}
-        />
-      )
-    })}
-</div>
-
-            {/* PAGE EXERCICES DE BASE */}
-            <div className="exercices__page">
-              <div className="exercices__filtres">
+      <div className="exercices__filtres">
                 {[
                   'Tous',
                   'Saut',
@@ -174,6 +203,68 @@ function Exercices({
                   </button>
                 ))}
               </div>
+
+      <div className="exercices__ecrans">
+        <div
+          className="exercices__contenu"
+          style={{ height: `${hauteurContenu}px` }}
+        >
+          <div
+            className="exercices__slider"
+            style={{
+              transform: `translateX(-${ongletActif * 50}%)`,
+            }}
+            onTransitionEnd={terminerTransitionOnglet}
+          >
+            {/* PAGE MES EXERCICES */}
+<div
+  className="exercices__page"
+  ref={(element) => (pagesRef.current[0] = element)}
+>
+  {!modeAjoutCalendrier && (
+  <button
+    className="exercices__creer"
+    onClick={onCreateExercice}
+  >
+    + Créer un exercice
+  </button>
+)}
+
+  {mesExercices
+    .filter((exercice) =>
+  correspondAuFiltre(exercice.titre, exercice.categorie)
+)
+    .map((exercice) => {
+      const Icone = iconesDisponibles[exercice.iconeNom]
+
+      return (
+        <ExerciceCard
+          key={exercice.id}
+          id={exercice.id}
+          titre={exercice.titre}
+          categorie={exercice.categorie}
+          icone={Icone}
+          objectif={exercice.objectif}
+          deroulement={exercice.deroulement}
+          difficulte={exercice.difficulte}
+          duree={exercice.duree}
+          materiel={exercice.materiel}
+          allure={exercice.allure}
+          visible={true}
+          modeAjoutCalendrier={modeAjoutCalendrier}
+          onAjouter={onAjouterCalendrier}
+          onDetails={() => onOpenExercice(exercice)}
+        />
+      )
+    })}
+</div>
+
+            {/* PAGE EXERCICES DE BASE */}
+            <div
+  className="exercices__page"
+  ref={(element) => (pagesRef.current[1] = element)}
+>
+              
 
               {/* LISTE DE TOUS LES EXERCICES DE BASE */}
               <ExerciceCard
@@ -195,7 +286,9 @@ function Exercices({
                 allure="Pas et trot"
                 icone={ArrowLeftRight}
                 visible={correspondAuFiltre("Transitions", "Dressage")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Direction"
@@ -216,7 +309,9 @@ materiel="Cônes et barres au sol"
 allure="Pas et trot"
                 icone={Compass}
                 visible={correspondAuFiltre("Direction", "Saut")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Mobilité"
@@ -237,7 +332,9 @@ materiel="Licol et longe"
 allure="Pas"
                 icone={Move}
                 visible={correspondAuFiltre("Mobilité", "Travail à pied")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
 
               {/* DRESSAGE */}
@@ -260,7 +357,9 @@ allure="Pas"
               allure="Pas et trot"
                 icone={Circle}
                 visible={correspondAuFiltre("Cercles de 20 mètres", "Dressage")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Serpentines"
@@ -281,7 +380,9 @@ materiel="Lettres de dressage ou repères au sol"
 allure="Pas et trot"
                 icone={Waves}
                 visible={correspondAuFiltre("Serpentines", "Dressage")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Épaules en dedans"
@@ -302,7 +403,9 @@ materiel="Aucun matériel spécifique"
 allure="Pas"
                 icone={MoveHorizontal}
                 visible={correspondAuFiltre("Épaules en dedans", "Dressage")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Cessions à la jambe"
@@ -323,7 +426,9 @@ materiel="Aucun matériel spécifique"
 allure="Pas et trot"
                 icone={MoveRight}
                 visible={correspondAuFiltre("Cessions à la jambe", "Dressage")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Déplacements latéraux"
@@ -344,7 +449,9 @@ materiel="Aucun matériel spécifique"
 allure="Pas et trot"
                 icone={ArrowLeftRight}
                 visible={correspondAuFiltre("Déplacements latéraux", "Dressage")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Arrêts et immobilité"
@@ -365,7 +472,9 @@ materiel="Aucun matériel spécifique"
 allure="Pas et arrêt"
                 icone={CircleStop}
                 visible={correspondAuFiltre("Arrêts et immobilité", "Dressage")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Allongements"
@@ -386,7 +495,9 @@ materiel="Lettres de dressage ou repères au sol"
 allure="Trot et galop"
                 icone={Expand}
                 visible={correspondAuFiltre("Allongements", "Dressage")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Rassembler"
@@ -407,7 +518,9 @@ materiel="Aucun matériel spécifique"
 allure="Pas, trot et galop"
                 icone={Shrink}
                 visible={correspondAuFiltre("Rassembler", "Dressage")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Contre-galop"
@@ -428,7 +541,9 @@ materiel="Lettres de dressage ou repères au sol"
 allure="Galop"
                 icone={Repeat}
                 visible={correspondAuFiltre("Contre-galop", "Dressage")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
 
               {/* SAUT */}
@@ -451,7 +566,9 @@ materiel="Un obstacle adapté au niveau du cheval"
 allure="Trot et galop"
                 icone={Mountain}
                 visible={correspondAuFiltre("Sauts isolés", "Saut")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Ligne de gymnastique"
@@ -472,7 +589,9 @@ materiel="Barres et obstacles adaptés"
 allure="Trot et galop"
                 icone={AlignHorizontalSpaceAround}
                 visible={correspondAuFiltre("Ligne de gymnastique", "Saut")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Sauts au trot"
@@ -493,7 +612,9 @@ materiel="Un petit obstacle et éventuellement des barres de réglage"
 allure="Trot"
                 icone={Footprints}
                 visible={correspondAuFiltre("Sauts au trot", "Saut")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Sauts au galop"
@@ -514,7 +635,9 @@ materiel="Un obstacle adapté au niveau du cheval"
 allure="Galop"
                 icone={Activity}
                 visible={correspondAuFiltre("Sauts au galop", "Saut")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Enchaînement de deux obstacles"
@@ -535,7 +658,9 @@ materiel="Deux obstacles adaptés au niveau du cheval"
 allure="Galop"
                 icone={Workflow}
                 visible={correspondAuFiltre("Enchaînement de deux obstacles", "Saut")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Barres au sol"
@@ -556,7 +681,9 @@ materiel="Plusieurs barres au sol"
 allure="Pas et trot"
                 icone={Minus}
                 visible={correspondAuFiltre("Barres au sol", "Saut")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Cavalettis"
@@ -577,7 +704,9 @@ materiel="Cavalettis et chandeliers adaptés"
 allure="Trot et galop"
                 icone={Layers}
                 visible={correspondAuFiltre("Cavalettis", "Saut")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Parcours de précision"
@@ -598,7 +727,9 @@ materiel="Plusieurs obstacles adaptés au niveau du couple"
 allure="Galop"
                 icone={Target}
                 visible={correspondAuFiltre("Parcours de précision", "Saut")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
 
               {/* TRAVAIL À PIED */}
@@ -621,7 +752,9 @@ materiel="Licol et longe"
 allure="Pas"
                 icone={ArrowLeft}
                 visible={correspondAuFiltre("Reculer", "Travail à pied")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Déplacements des hanches"
@@ -642,7 +775,9 @@ materiel="Licol et longe"
 allure="Pas"
                 icone={RotateCcw}
                 visible={correspondAuFiltre("Déplacements des hanches", "Travail à pied")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Déplacements des épaules"
@@ -663,7 +798,9 @@ materiel="Licol et longe"
 allure="Pas"
                 icone={MoveHorizontal}
                 visible={correspondAuFiltre("Déplacements des épaules", "Travail à pied")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Flexions d'encolure"
@@ -684,7 +821,9 @@ materiel="Licol et longe"
 allure="À l'arrêt"
                 icone={Activity}
                 visible={correspondAuFiltre("Flexions d'encolure", "Travail à pied")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Désensibilisation"
@@ -705,7 +844,9 @@ materiel="Objet adapté à la désensibilisation, licol et longe"
 allure="À l'arrêt et au pas"
                 icone={ShieldCheck}
                 visible={correspondAuFiltre("Désensibilisation", "Travail à pied")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Suivi en main"
@@ -726,7 +867,9 @@ materiel="Licol et longe"
 allure="Pas"
                 icone={Footprints}
                 visible={correspondAuFiltre("Suivi en main", "Travail à pied")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Immobilité"
@@ -747,7 +890,9 @@ materiel="Licol et longe"
 allure="À l'arrêt"
                 icone={Pause}
                 visible={correspondAuFiltre("Immobilité", "Travail à pied")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
 
               {/* TRAVAIL DE SOI */}
@@ -770,7 +915,9 @@ materiel="Aucun matériel spécifique"
 allure="Pas et trot"
                 icone={Scale}
                 visible={correspondAuFiltre("Équilibre du cavalier", "Travail de soi")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Position en équilibre"
@@ -791,7 +938,9 @@ materiel="Aucun matériel spécifique"
 allure="Pas et trot"
                 icone={PersonStanding}
                 visible={correspondAuFiltre("Position en équilibre", "Travail de soi")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Travail sans étriers"
@@ -812,7 +961,9 @@ materiel="Aucun matériel spécifique"
 allure="Pas et éventuellement trot"
                 icone={Footprints}
                 visible={correspondAuFiltre("Travail sans étriers", "Travail de soi")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Indépendance des aides"
@@ -833,7 +984,9 @@ materiel="Aucun matériel spécifique"
 allure="Pas et trot"
                 icone={Hand}
                 visible={correspondAuFiltre("Indépendance des aides", "Travail de soi")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Fixité des mains"
@@ -854,7 +1007,9 @@ materiel="Aucun matériel spécifique"
 allure="Pas et trot"
                 icone={Hand}
                 visible={correspondAuFiltre("Fixité des mains", "Travail de soi")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Assiette au trot"
@@ -875,7 +1030,9 @@ materiel="Aucun matériel spécifique"
 allure="Trot"
                 icone={Activity}
                 visible={correspondAuFiltre("Assiette au trot", "Travail de soi")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Coordination"
@@ -896,7 +1053,9 @@ materiel="Aucun matériel spécifique"
 allure="Pas et trot"
                 icone={Brain}
                 visible={correspondAuFiltre("Coordination", "Travail de soi")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
               <ExerciceCard
                 titre="Respiration et décontraction"
@@ -917,7 +1076,9 @@ materiel="Aucun matériel spécifique"
 allure="Pas et trot"
                 icone={Wind}
                 visible={correspondAuFiltre("Respiration et décontraction", "Travail de soi")}
-                onDetails={onOpenExercice}
+                modeAjoutCalendrier={modeAjoutCalendrier}
+onAjouter={onAjouterCalendrier}
+onDetails={onOpenExercice}
               />
             </div>
           </div>

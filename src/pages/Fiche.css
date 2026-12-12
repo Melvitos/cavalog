@@ -6,6 +6,10 @@
   background-color: #DAF3FF;
 }
 
+.page-fiche--ouverte {
+  z-index: 1;
+}
+
 .page-fiche__contenu {
   position: absolute;
   inset: 0;

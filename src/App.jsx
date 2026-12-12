@@ -24,7 +24,39 @@ function showProfileNameLimitFeedback(input) {
   )
 }
 
-// MOTS-CLÉS : profils, carrousel, sélection, ajout d'image, fenêtre modale.
+// Fabrique un identifiant unique pour chaque profil.
+function createId() {
+  return (
+    crypto.randomUUID?.() ??
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  )
+}
+
+// Réduit l'image et la transforme en texte (data URL) pour pouvoir la sauvegarder.
+function resizeImage(file, maxSize = 600) {
+  return new Promise((resolve, reject) => {
+    const tempUrl = URL.createObjectURL(file)
+    const img = new Image()
+
+    img.onload = () => {
+      const ratio = Math.min(1, maxSize / Math.max(img.width, img.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(img.width * ratio)
+      canvas.height = Math.round(img.height * ratio)
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+
+      URL.revokeObjectURL(tempUrl)
+      resolve(canvas.toDataURL('image/jpeg', 0.8))
+    }
+
+    img.onerror = () => {
+      URL.revokeObjectURL(tempUrl)
+      reject(new Error('Image illisible'))
+    }
+
+    img.src = tempUrl
+  })
+}
 
 // MOTS-CLÉS : carrousel, échelle visuelle, profil centré.
 function updateProfileScales(list) {
@@ -50,7 +82,17 @@ function updateProfileScales(list) {
 // MOTS-CLÉS : profils, événements, interface principale.
 function App() {
   // MOTS-CLÉS : profils affichés, messages d'erreur, modale.
-  const [profiles, setProfiles] = useState([])
+  const [profiles, setProfiles] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('cavalog-profils')) || []
+      return saved.map((profile) => ({
+        ...profile,
+        id: profile.id ?? createId(),
+      }))
+    } catch {
+      return []
+    }
+  })
   const [selectedProfile, setSelectedProfile] = useState(null)
   const [currentPage, setCurrentPage] = useState('profils')
   const [error, setError] = useState('')
@@ -66,10 +108,18 @@ function App() {
   const fileInputRef = useRef(null)
   const profileListRef = useRef(null)
   const editingProfileNameInputRef = useRef(null)
-  const imageUrlsRef = useRef([])
   const pendingProfileNameRef = useRef('')
   const pendingProfileImageTargetRef = useRef('')
   const previousProfileCountRef = useRef(0)
+
+    // Sauvegarde les profils à chaque modification.
+  useEffect(() => {
+    try {
+      localStorage.setItem('cavalog-profils', JSON.stringify(profiles))
+    } catch {
+      console.warn('Impossible de sauvegarder les profils (stockage plein ?)')
+    }
+  }, [profiles])
 
   useLayoutEffect(() => {
     const input = editingProfileNameInputRef.current
@@ -95,18 +145,20 @@ function App() {
     return () => window.removeEventListener('resize', refreshScales)
   }, [profiles])
 
-  // MOTS-CLÉS : mémoire, URL temporaires, nettoyage des images.
-  useEffect(() => {
-    return () => {
-      imageUrlsRef.current.forEach((url) => URL.revokeObjectURL(url))
-    }
-  }, [])
+
+    // Vide le sélecteur AVANT de l'ouvrir, puis l'ouvre.
+  function openImagePicker() {
+    const input = fileInputRef.current
+    if (!input) return
+
+    input.value = ''
+    input.click()
+  }
 
   // MOTS-CLÉS : validation image, création du profil, nom du cheval.
-  function handleImageSelection(event) {
+  async function handleImageSelection(event) {
     const input = event.currentTarget
     const image = input.files?.[0]
-    input.value = ''
     const profileName = pendingProfileNameRef.current
     const targetProfileId = pendingProfileImageTargetRef.current
     pendingProfileNameRef.current = ''
@@ -121,19 +173,22 @@ function App() {
 
     const defaultName = (image.name.replace(/\.[^.]+$/, '') || image.name)
       .slice(0, MAX_PROFILE_NAME_LENGTH)
-    const imageUrl = URL.createObjectURL(image)
-    imageUrlsRef.current.push(imageUrl)
+
+    let imageUrl
+    try {
+      imageUrl = await resizeImage(image)
+    } catch {
+      setError("Impossible de lire cette image.")
+      return
+    }
 
     if (targetProfileId) {
       setProfiles((currentProfiles) =>
         currentProfiles.map((profile) =>
-          profile.imageUrl === targetProfileId
+          profile.id === targetProfileId
             ? { ...profile, imageUrl }
             : profile,
         ),
-      )
-      setEditingProfile((currentProfile) =>
-        currentProfile === targetProfileId ? imageUrl : currentProfile,
       )
       setError('')
       return
@@ -142,6 +197,7 @@ function App() {
     setProfiles((currentProfiles) => [
       ...currentProfiles,
       {
+        id: createId(),
         name: profileName.slice(0, MAX_PROFILE_NAME_LENGTH) || defaultName,
         imageUrl,
         race: '',
@@ -174,7 +230,7 @@ function App() {
     pendingProfileNameRef.current = profileName
     pendingProfileImageTargetRef.current = ''
     setIsAddDialogClosing(true)
-    fileInputRef.current?.click()
+    openImagePicker()
   }
 
   function handleAddDialogAnimationEnd(event) {
@@ -204,7 +260,7 @@ function App() {
 
     setProfiles((currentProfiles) =>
       currentProfiles.map((profile) =>
-        profile.imageUrl === editingProfile ? { ...profile, name } : profile,
+        profile.id === editingProfile ? { ...profile, name } : profile,
       ),
     )
     setIsEditing(false)
@@ -221,7 +277,7 @@ function App() {
   function updateSelectedProfile(field, value) {
     setProfiles((currentProfiles) =>
       currentProfiles.map((profile) =>
-        profile.imageUrl === selectedProfile.imageUrl
+        profile.id === selectedProfile.id
           ? { ...profile, [field]: value }
           : profile,
       ),
@@ -289,30 +345,30 @@ function App() {
           {profiles.map((profile) => (
             <div
               className={`profile-item ${
-                editingProfile === profile.imageUrl ? 'is-editing-target' : ''
+                editingProfile === profile.id ? 'is-editing-target' : ''
               }`}
-              data-profile-id={profile.imageUrl}
-              key={profile.imageUrl}
+              data-profile-id={profile.id}
+              key={profile.id}
             >
               <button
                 className="profile-card"
                 type="button"
                 aria-label={
-                  isEditing && editingProfile === profile.imageUrl
+                  isEditing && editingProfile === profile.id
                     ? `Changer la photo de ${profile.name}`
                     : `Sélectionner le profil ${profile.name}`
                 }
                 disabled={
-                  isEditing && editingProfile !== profile.imageUrl
+                  isEditing && editingProfile !== profile.id
                 }
                 onClick={(event) => {
                   if (isEditing) {
                     if (
-                      editingProfile === profile.imageUrl &&
+                      editingProfile === profile.id &&
                       event.target.closest('.profile-edit-overlay')
                     ) {
-                      pendingProfileImageTargetRef.current = profile.imageUrl
-                      fileInputRef.current?.click()
+                      pendingProfileImageTargetRef.current = profile.id
+                      openImagePicker()
                     }
                     return
                   }
@@ -347,7 +403,7 @@ function App() {
                 />
                 <span
                   className={`profile-edit-overlay ${
-                    isEditing && editingProfile === profile.imageUrl
+                    isEditing && editingProfile === profile.id
                       ? 'visible'
                       : ''
                   }`}
@@ -358,7 +414,7 @@ function App() {
               </button>
 
               <div className="profile-name-container">
-                {isEditing && editingProfile === profile.imageUrl ? (
+                {isEditing && editingProfile === profile.id ? (
                   <div className="profile-name-edit-container">
                     <span
                       className="profile-name profile-name-measure"
@@ -408,7 +464,7 @@ function App() {
                 )}
 
                 {isEditing &&
-                  editingProfile === profile.imageUrl &&
+                  editingProfile === profile.id &&
                   editingNameError && (
                     <p
                       id="editing-profile-name-error"
@@ -477,7 +533,7 @@ function App() {
 
                 const profileId = centeredItem.item.dataset.profileId
                 const profileToEdit = profiles.find(
-                  (profile) => profile.imageUrl === profileId,
+                  (profile) => profile.id === profileId,
                 )
                 if (!profileToEdit) return
 

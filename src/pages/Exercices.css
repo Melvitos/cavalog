@@ -12,6 +12,19 @@
   display: none;
 }
 
+.bouton-retour-fiche.exercices__retour-calendrier {
+  background-color: #3e455e;
+}
+
+.exercices__titre-ajout {
+  padding: 20px 70px 0;
+  color: #385B43;
+  font-family: 'Nunito', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  text-align: center;
+}
+
 .page-accueil--exercices {
   --couleur-onglet-selectionne: rgb(209, 183, 125);
   --position-fond-page: 100%;
@@ -65,6 +78,7 @@
   font-size: 16px;
   font-weight: 800;
   cursor: pointer;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.18);
 }
 
 .exercices__filtres button {
@@ -103,7 +117,7 @@
   flex: 0 0 100%;
   width: 100%;
   min-width: 100%;
-  overflow: clip;
+  overflow: hidden;
   box-sizing: border-box;
 }
 
@@ -112,6 +126,7 @@
   width: 200%;
   align-items: flex-start;
   transition: transform 0.25s ease-in-out;
+  will-change: transform;
 }
 
 .exercices__page {
@@ -186,4 +201,11 @@
 /* Lorsque le champ est sélectionné */
 .exercices__recherche:focus-within {
   border-color: #385B43;
+}
+
+.exercices__titre-ajout {
+  margin: 0 0 16px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
 }

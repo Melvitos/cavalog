@@ -2,11 +2,14 @@
 import './ExerciceCard.css'
 
 function ExerciceCard({
+  id,
   titre,
   categorie,
   icone: Icone,
   visible,
   onDetails,
+  modeAjoutCalendrier = false,
+  onAjouter,
   objectif,
   deroulement,
   difficulte,
@@ -28,23 +31,34 @@ function ExerciceCard({
       </div>
 
       <button
-        className="exercice-card__details"
-        onClick={() =>
-          onDetails({
-            titre,
-            categorie,
-            icone: Icone,
-            objectif,
-            deroulement,
-            difficulte,
-            duree,
-            materiel,
-            allure,
-          })
-        }
-      >
-        <img src="/icons/arrow-right.svg" alt="" />
-      </button>
+  className="exercice-card__details"
+  onClick={() => {
+    const exercice = {
+      id,
+      titre,
+      categorie,
+      icone: Icone,
+      objectif,
+      deroulement,
+      difficulte,
+      duree,
+      materiel,
+      allure,
+    }
+
+    if (modeAjoutCalendrier) {
+      onAjouter?.(exercice)
+    } else {
+      onDetails?.(exercice)
+    }
+  }}
+>
+  {modeAjoutCalendrier ? (
+    <span className="exercice-card__ajouter">+</span>
+  ) : (
+    <img src="/icons/arrow-right.svg" alt="" />
+  )}
+</button>
     </div>
   )
 }

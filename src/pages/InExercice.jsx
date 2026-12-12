@@ -31,6 +31,7 @@ import {
   Waves,
   Wind,
   Workflow,
+  Trash2,
 } from 'lucide-react'
 import './InExercice.css'
 
@@ -69,8 +70,12 @@ function InExercice({
   exercice,
   onClose,
   modeCreation = false,
+  modeEdition = false,
+  isPersonal = false,
   onChange,
   onSave,
+  onEdit,
+  onDelete,
 }) {
   const [selecteurOuvert, setSelecteurOuvert] = useState(false)
 
@@ -151,7 +156,31 @@ function InExercice({
               <p>{exercice.categorie}</p>
             </>
           )}
-        </div>
+                </div>
+
+        {isPersonal && !modeCreation && (
+          <div className="exercice__actions">
+            <button
+              type="button"
+              className="exercice__action exercice__action--modifier"
+              onClick={onEdit}
+              aria-label="Modifier l'exercice"
+              title="Modifier"
+            >
+              <img src="/icons/crayon.svg" alt="" />
+            </button>
+
+            <button
+              type="button"
+              className="exercice__action exercice__action--supprimer"
+              onClick={onDelete}
+              aria-label="Supprimer l'exercice"
+              title="Supprimer"
+            >
+              <Trash2 size={19} />
+            </button>
+          </div>
+        )}
       </div>
 
       {modeCreation && (
@@ -280,15 +309,19 @@ function InExercice({
               <h4>Matériel</h4>
             </div>
             {modeCreation ? (
-              <input
-                type="text"
-                aria-label="Matériel"
-                placeholder="Ex. : 4 plots, ..."
-                value={exercice.materiel ?? ''}
-                onChange={(event) =>
-                  modifierChamp('materiel', event.target.value)
-                }
-              />
+              <textarea
+  aria-label="Matériel"
+  placeholder="Ex. : 4 plots, ..."
+  value={exercice.materiel ?? ''}
+  onChange={(event) => {
+    const textarea = event.currentTarget
+
+    textarea.style.height = 'auto'
+    textarea.style.height = `${textarea.scrollHeight}px`
+
+    modifierChamp('materiel', textarea.value)
+  }}
+/>
             ) : (
               <p>{exercice.materiel || 'À compléter'}</p>
             )}
@@ -323,11 +356,11 @@ function InExercice({
 
       {modeCreation && (
         <button
-          className="exercice__enregistrer"
+          className="exercice__enregistrer exercice__enregistrer--modification"
           type="button"
           onClick={onSave}
         >
-          Enregistrer l'exercice
+          {modeEdition ? 'Enregistrer les modifications' : 'Enregistrer l’exercice'}
         </button>
       )}
     </section>

@@ -11,3 +11,12 @@ Contenu d'un exercice de base
     Durée	Durée indicative
     Matériel	Équipement nécessaire
     Allure	Pas, trot, galop ou combinaison
+
+ Faire disparaître la barre de scrolling
+    .page-in-exercice textarea {
+         scrollbar-width: none;
+    }
+
+    .page-in-exercice textarea::-webkit-scrollbar {
+        display: none;
+    }

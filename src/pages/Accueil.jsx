@@ -16,9 +16,21 @@ function Accueil({
   // activeTab contient le nom de l'onglet actuellement sélectionné //
   // setActiveTab permet de modifier cette info //
   const [modeCreationExercice, setModeCreationExercice] = useState(false)
+const [modeEditionExercice, setModeEditionExercice] = useState(false)
+
+// Ajout d'un exercice au calendrier
+const [modeAjoutCalendrier, setModeAjoutCalendrier] = useState(false)
+const [dateAjoutCalendrier, setDateAjoutCalendrier] = useState(null)
   const [mesExercices, setMesExercices] = useState(() => {
   try {
     return JSON.parse(localStorage.getItem('cavalog-mes-exercices')) || []
+  } catch {
+    return []
+  }
+})
+const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
+  try {
+    return JSON.parse(localStorage.getItem('cavalog-exercices-planifies')) || []
   } catch {
     return []
   }
@@ -64,26 +76,38 @@ function Accueil({
   }, [selectedProfile?.name])
 
   useEffect(() => {
-  const exercicesASauvegarder = mesExercices.map(
-    ({ icone, ...exercice }) => exercice
-  )
+    const exercicesASauvegarder = mesExercices.map((exercice) => {
+      const exerciceSansIcone = { ...exercice }
+      delete exerciceSansIcone.icone
+      return exerciceSansIcone
+    })
 
-  localStorage.setItem(
-    'cavalog-mes-exercices',
-    JSON.stringify(exercicesASauvegarder)
-  )
-}, [mesExercices])
+    localStorage.setItem(
+      'cavalog-mes-exercices',
+      JSON.stringify(exercicesASauvegarder)
+    )
+  }, [mesExercices])
+
+  useEffect(() => {
+    localStorage.setItem(
+      'cavalog-exercices-planifies',
+      JSON.stringify(exercicesPlanifies)
+    )
+  }, [exercicesPlanifies])
 
   const indexPage = ordrePages[activeTab]
   const decalage = indexPage * (100 / 3)
+  const ongletNavigation = modeAjoutCalendrier ? 'calendrier' : activeTab
 
   function ouvrirExercice(exercice) {
     setModeCreationExercice(false)
+    setModeEditionExercice(false)
     setFermetureExerciceEnCours(false)
     setExerciceSelectionne(exercice)
   }
 
   function ouvrirCreationExercice() {
+    setModeEditionExercice(false)
     setModeCreationExercice(true)
     setFermetureExerciceEnCours(false)
     setExerciceSelectionne({
@@ -99,6 +123,72 @@ function Accueil({
       allure: '',
     })
   }
+
+  function ouvrirAjoutCalendrier(date) {
+  setDateAjoutCalendrier(date)
+  setModeAjoutCalendrier(true)
+  setActiveTab('exercices')
+}
+
+function annulerAjoutCalendrier() {
+  setModeAjoutCalendrier(false)
+  setDateAjoutCalendrier(null)
+  setActiveTab('calendrier')
+}
+
+function naviguerDepuisBarre(onglet) {
+  if (modeAjoutCalendrier) {
+    setModeAjoutCalendrier(false)
+    setDateAjoutCalendrier(null)
+  }
+
+  setActiveTab(onglet)
+}
+
+function ajouterExerciceCalendrier(exercice) {
+  const nouvelExercice = {
+    ...exercice,
+    id: exercice.id ?? crypto.randomUUID(),
+    date: dateAjoutCalendrier,
+  }
+
+  setExercicesPlanifies((anciensExercices) => [
+    ...anciensExercices,
+    nouvelExercice,
+  ])
+
+  setModeAjoutCalendrier(false)
+  setDateAjoutCalendrier(null)
+  setActiveTab('calendrier')
+}
+
+  function modifierExercice() {
+  setModeEditionExercice(true)
+  setModeCreationExercice(true)
+
+  setExerciceSelectionne({
+    ...exerciceSelectionne,
+    deroulement: Array.isArray(exerciceSelectionne.deroulement)
+      ? [...exerciceSelectionne.deroulement]
+      : exerciceSelectionne.deroulement ?? '',
+  })
+}
+
+function supprimerExercice() {
+  const confirmation = window.confirm(
+    'Veux-tu vraiment supprimer cet exercice ? Cette action est définitive.'
+  )
+
+  if (!confirmation) return
+
+  setMesExercices((exercices) =>
+    exercices.filter(
+      (exercice) => exercice.id !== exerciceSelectionne.id
+    )
+  )
+
+  fermerExercice()
+}
 
   function modifierChamp(champ, valeur) {
     setExerciceSelectionne((exerciceActuel) => ({
@@ -119,6 +209,18 @@ function Accueil({
     return
   }
 
+  if (modeEditionExercice) {
+  setMesExercices((exercices) =>
+    exercices.map((exercice) =>
+      exercice.id === exerciceSelectionne.id
+        ? {
+            ...exerciceSelectionne,
+            titre: exerciceSelectionne.titre.trim(),
+          }
+        : exercice
+    )
+  )
+} else {
   const nouvelExercice = {
     ...exerciceSelectionne,
     id: crypto.randomUUID(),
@@ -126,7 +228,10 @@ function Accueil({
   }
 
   setMesExercices((exercices) => [...exercices, nouvelExercice])
-  fermerExercice()
+}
+
+setModeEditionExercice(false)
+setModeCreationExercice(false)
 }
 
   function fermerExercice() {
@@ -134,6 +239,7 @@ function Accueil({
   }
 
   function handlePageTransitionEnd(event) {
+    
     if (
       !fermetureExerciceEnCours ||
       event.target !== event.currentTarget ||
@@ -145,12 +251,14 @@ function Accueil({
     setExerciceSelectionne(null)
     setModeCreationExercice(false)
     setFermetureExerciceEnCours(false)
+    setModeEditionExercice(false)
   }
 
   return (
     <>
       <Fiche
         selectedProfile={selectedProfile}
+        isOpen={ficheOuverte}
         onClose={() => setFicheOuverte(false)}
         onUpdateProfile={onUpdateProfile}
         maxProfileNameLength={maxProfileNameLength}
@@ -219,48 +327,56 @@ function Accueil({
               </section>
 
               {/* Page calendrier */}
-              <Calendrier />
+<Calendrier
+  onAddExercise={ouvrirAjoutCalendrier}
+  exercicesPlanifies={exercicesPlanifies}
+/>
 
-              {/* Page exercices */}
-              <Exercices
-                onOpenExercice={ouvrirExercice}
-                onCreateExercice={ouvrirCreationExercice}
-                mesExercices={mesExercices}
-              />
+{/* Page exercices */}
+<Exercices
+  onOpenExercice={ouvrirExercice}
+  onCreateExercice={ouvrirCreationExercice}
+  onRetourCalendrier={annulerAjoutCalendrier}
+  mesExercices={mesExercices}
+  modeAjoutCalendrier={modeAjoutCalendrier}
+  onAjouterCalendrier={ajouterExerciceCalendrier}
+/>
             </div>
           </div>
 
           <nav className="barre-navigation">
             <button
               className={`bouton-navigation ${
-                activeTab === 'page-accueil' ? 'active' : ''
+                ongletNavigation === 'page-accueil' ? 'active' : ''
               }`}
-              onClick={() => setActiveTab('page-accueil')}
+              onClick={() => naviguerDepuisBarre('page-accueil')}
             >
               <span className="icone-navigation icone-accueil" />
             </button>
 
             <button
               className={`bouton-navigation ${
-                activeTab === 'calendrier' ? 'active' : ''
+                ongletNavigation === 'calendrier' ? 'active' : ''
               }`}
-              onClick={() => setActiveTab('calendrier')}
+              onClick={() => naviguerDepuisBarre('calendrier')}
             >
               <span className="icone-navigation icone-calendrier" />
             </button>
 
             <button
               className={`bouton-navigation ${
-                activeTab === 'exercices' ? 'active' : ''
+                ongletNavigation === 'exercices' ? 'active' : ''
               }`}
-              onClick={() => setActiveTab('exercices')}
+              onClick={() => naviguerDepuisBarre('exercices')}
             >
               <span className="icone-navigation icone-exercices" />
             </button>
 
             <span
               className={`indicateur-navigation ${
-                activeTab === 'page-accueil' ? 'onglet-page-accueil' : activeTab
+                ongletNavigation === 'page-accueil'
+                  ? 'onglet-page-accueil'
+                  : ongletNavigation
               }`}
             />
           </nav>
@@ -270,8 +386,17 @@ function Accueil({
           exercice={exerciceSelectionne}
           onClose={fermerExercice}
           modeCreation={modeCreationExercice}
+          modeEdition={modeEditionExercice}
+          isPersonal={Boolean(
+            exerciceSelectionne &&
+            mesExercices.some(
+              (exercice) => exercice.id === exerciceSelectionne.id
+            )
+          )}
           onChange={modifierChamp}
           onSave={enregistrerExercice}
+          onEdit={modifierExercice}
+          onDelete={supprimerExercice}
         />
       </div>
     </>

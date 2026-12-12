@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import './Calendrier.css'
 
-function Calendrier() {
+function Calendrier({ onAddExercise, exercicesPlanifies = [] }) {
   const [dateActuelle, setDateActuelle] = useState(new Date())
   const [sensAnimation, setSensAnimation] = useState('')
   const [jourSelectionne, setJourSelectionne] = useState(new Date())
@@ -14,6 +14,13 @@ function Calendrier() {
       date1.getFullYear() === date2.getFullYear()
     )
   }
+
+// Récupérer les exercices prévus pour le jour sélectionné
+const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
+  const dateExercice = new Date(exercice.date)
+
+  return memeJour(dateExercice, jourSelectionne)
+})
 
   // Trouver le lundi de la semaine
   const getDebutSemaine = (date) => {
@@ -127,6 +134,34 @@ function Calendrier() {
         })}
       </div>
 
+      {exercicesDuJour.length === 0 && (
+        <button
+          type="button"
+          className="calendrier__ajouter"
+          onClick={() => onAddExercise?.(jourSelectionne)}
+        >
+          <div className="calendrier__ajouter-icone">
+            <span>+</span>
+          </div>
+
+          <div className="calendrier__ajouter-infos">
+            <h3>Ajouter un exercice</h3>
+          </div>
+        </button>
+      )}
+
+
+
+      <div className="calendrier__exercices">
+        {exercicesDuJour.map((exercice) => (
+          <div
+            className="calendrier__exercice"
+            key={exercice.id}
+          >
+            {exercice.titre}
+          </div>
+        ))}
+      </div>
       <div className="calendrier__fond" />
     </section>
   )

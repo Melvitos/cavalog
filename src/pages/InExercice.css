@@ -94,6 +94,12 @@
   min-height: 84px;
   resize: none;
   line-height: 1.5;
+  scrollbar-width: none;
+  overflow-y: hidden;
+}
+
+.page-in-exercice textarea::-webkit-scrollbar {
+  display: none;
 }
 
 .page-in-exercice input:focus-visible,
@@ -176,7 +182,10 @@
 }
 
 .exercice__entete p {
-  margin: 5px 0 0;
+
+  /* Espace entre le titre et la catégorie d'un exercice vu en détail */
+  margin: -5px 0 0;
+
   color: #385B43;
   font-family: 'Nunito', sans-serif;
   font-size: 14px;
@@ -273,4 +282,66 @@
 
 .exercice__information-titre svg {
   flex-shrink: 0;
+}
+
+.exercice__action img {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+}
+
+/* Modifier les boutons modifier et supprimer quand on est dans un exercice perso */
+/* Boutons Modifier et Supprimer */
+.exercice__actions {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.exercice__action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.exercice__action--modifier {
+  background-color: #ffe0ac;
+  color: #385B43;
+}
+
+.exercice__action--supprimer {
+  background-color: #E8D0CC;
+  color: #8A4949;
+}
+
+.exercice__action:hover {
+  transform: translateY(-2px);
+}
+
+/* Bouton Enregistrer les modifications */
+.exercice__enregistrer--modification {
+  margin-left: 20px;
+  background-color: #82947A;
+  color: #F0EBDD;
+  border: 2px solid #385B43;
+  border-radius: 10px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+  padding: 7px 12px;
+}
+
+.exercice__enregistrer--modification:hover {
+  background-color: #385B43;
+  transform: translateY(-2px);
 }

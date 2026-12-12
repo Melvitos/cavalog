@@ -3,14 +3,15 @@ import './Fiche.css'
 
 function Fiche({
   selectedProfile,
+  isOpen,
   onClose,
   onUpdateProfile,
   maxProfileNameLength,
   onNameLimitReached,
 }) {
   return (
-    <section className="page-fiche">
-      <button className="bouton-retour-fiche" onClick={onClose}>
+    <section className={`page-fiche ${isOpen ? 'page-fiche--ouverte' : ''}`}>
+      <button className="bouton-retour-fiche" onClick={onClose} type="button">
         <img src="/icons/arrow-right.svg" alt="" />
       </button>
 
@@ -30,10 +31,11 @@ function Fiche({
         />
 
         <FicheChamp
-          label="Âge"
-          value={selectedProfile?.age}
-          onChange={(value) => onUpdateProfile('age', value)}
-        />
+  label="Date de naissance"
+  type="date"
+  value={selectedProfile?.dateNaissance}
+  onChange={(value) => onUpdateProfile('dateNaissance', value)}
+/>
 
         <FicheChamp
           label="Taille"
