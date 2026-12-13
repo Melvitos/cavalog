@@ -31,6 +31,7 @@ import {
   Search,
 } from 'lucide-react'
 import ExerciceCard from '../components/ExerciceCard'
+import { iconesDisponibles } from '../components/exerciseIcons'
 import './Exercices.css'
 
 function normaliserTexte(texte) {
@@ -40,36 +41,6 @@ function normaliserTexte(texte) {
     .replace(/[\u0300-\u036f]/g, '')
 }
 
-const iconesDisponibles = {
-  Activité: Activity,
-  Espacement: AlignHorizontalSpaceAround,
-  Reculer: ArrowLeft,
-  Transitions: ArrowLeftRight,
-  Réflexion: Brain,
-  Cercle: Circle,
-  Arrêt: CircleStop,
-  Direction: Compass,
-  Extension: Expand,
-  Empreintes: Footprints,
-  Main: Hand,
-  Étapes: Layers,
-  Réduction: Minus,
-  Obstacle: Mountain,
-  Mouvement: Move,
-  Déplacement: MoveHorizontal,
-  Latéral: MoveRight,
-  Pause: Pause,
-  Posture: PersonStanding,
-  Répétition: Repeat,
-  Rotation: RotateCcw,
-  Équilibre: Scale,
-  Protection: ShieldCheck,
-  Contraction: Shrink,
-  Cible: Target,
-  Ondes: Waves,
-  Vent: Wind,
-  Enchaînement: Workflow,
-}
 
 // Pour importer les pictogrammes de Lucide-React //
 function Exercices({
@@ -244,6 +215,7 @@ function Exercices({
           titre={exercice.titre}
           categorie={exercice.categorie}
           icone={Icone}
+          iconeNom={exercice.iconeNom}
           objectif={exercice.objectif}
           deroulement={exercice.deroulement}
           difficulte={exercice.difficulte}

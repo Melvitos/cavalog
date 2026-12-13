@@ -13,7 +13,7 @@
 }
 
 .page-accueil--calendrier {
-  --couleur-onglet-selectionne: #afb4c7;
+  --couleur-onglet-selectionne: #424D78;
 }
 
 .page-accueil--page-accueil {
@@ -46,6 +46,7 @@
   height: var(--taille-icone-navigation);
 
   background-color: var(--couleur-onglet-selectionne);
+  transition: background-color 200ms ease-in-out;
 
   mask-repeat: no-repeat;
   mask-position: center;

@@ -20,6 +20,8 @@ const [modeEditionExercice, setModeEditionExercice] = useState(false)
 
 // Ajout d'un exercice au calendrier
 const [modeAjoutCalendrier, setModeAjoutCalendrier] = useState(false)
+const [afficherTitreAjoutCalendrier, setAfficherTitreAjoutCalendrier] =
+  useState(false)
 const [dateAjoutCalendrier, setDateAjoutCalendrier] = useState(null)
   const [mesExercices, setMesExercices] = useState(() => {
   try {
@@ -41,6 +43,7 @@ const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
   const [fermetureExerciceEnCours, setFermetureExerciceEnCours] =
     useState(false)
   const profileNameRef = useRef(null)
+  const titreAjoutTimeoutRef = useRef(null)
   const ordrePages = {
     'page-accueil': 0,
     calendrier: 1,
@@ -88,6 +91,15 @@ const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
     )
   }, [mesExercices])
 
+  useEffect(
+    () => () => {
+      if (titreAjoutTimeoutRef.current) {
+        window.clearTimeout(titreAjoutTimeoutRef.current)
+      }
+    },
+    [],
+  )
+
   useEffect(() => {
     localStorage.setItem(
       'cavalog-exercices-planifies',
@@ -125,8 +137,12 @@ const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
   }
 
   function ouvrirAjoutCalendrier(date) {
+  if (titreAjoutTimeoutRef.current) {
+    window.clearTimeout(titreAjoutTimeoutRef.current)
+  }
   setDateAjoutCalendrier(date)
   setModeAjoutCalendrier(true)
+  setAfficherTitreAjoutCalendrier(true)
   setActiveTab('exercices')
 }
 
@@ -134,6 +150,10 @@ function annulerAjoutCalendrier() {
   setModeAjoutCalendrier(false)
   setDateAjoutCalendrier(null)
   setActiveTab('calendrier')
+  titreAjoutTimeoutRef.current = window.setTimeout(() => {
+    setAfficherTitreAjoutCalendrier(false)
+    titreAjoutTimeoutRef.current = null
+  }, 200)
 }
 
 function naviguerDepuisBarre(onglet) {
@@ -160,6 +180,10 @@ function ajouterExerciceCalendrier(exercice) {
   setModeAjoutCalendrier(false)
   setDateAjoutCalendrier(null)
   setActiveTab('calendrier')
+  titreAjoutTimeoutRef.current = window.setTimeout(() => {
+    setAfficherTitreAjoutCalendrier(false)
+    titreAjoutTimeoutRef.current = null
+  }, 200)
 }
 
   function modifierExercice() {
@@ -338,13 +362,20 @@ setModeCreationExercice(false)
   onCreateExercice={ouvrirCreationExercice}
   onRetourCalendrier={annulerAjoutCalendrier}
   mesExercices={mesExercices}
-  modeAjoutCalendrier={modeAjoutCalendrier}
+  modeAjoutCalendrier={
+    modeAjoutCalendrier || afficherTitreAjoutCalendrier
+  }
   onAjouterCalendrier={ajouterExerciceCalendrier}
 />
             </div>
           </div>
 
-          <nav className="barre-navigation">
+          <nav
+            className={`barre-navigation ${
+              modeAjoutCalendrier ? 'barre-navigation--selection-exercice' : ''
+            }`}
+            aria-hidden={modeAjoutCalendrier}
+          >
             <button
               className={`bouton-navigation ${
                 ongletNavigation === 'page-accueil' ? 'active' : ''

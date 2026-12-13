@@ -6,6 +6,7 @@ function ExerciceCard({
   titre,
   categorie,
   icone: Icone,
+  iconeNom,
   visible,
   onDetails,
   modeAjoutCalendrier = false,
@@ -31,13 +32,27 @@ function ExerciceCard({
       </div>
 
       <button
-  className="exercice-card__details"
+  className={`exercice-card__details ${
+    modeAjoutCalendrier ? 'exercice-card__details--ajouter' : ''
+  }`}
+  aria-label={
+    modeAjoutCalendrier
+      ? `Ajouter ${titre} au calendrier`
+      : `Voir les détails de ${titre}`
+  }
   onClick={() => {
     const exercice = {
       id,
       titre,
       categorie,
       icone: Icone,
+      iconeNom:
+        iconeNom ??
+        Icone?.displayName ??
+        Icone?.render?.displayName ??
+        Icone?.name ??
+        Icone?.render?.name ??
+        '',
       objectif,
       deroulement,
       difficulte,

@@ -10,6 +10,8 @@
 
 :root {
   --editing-transition-duration: 200ms;
+  --profile-delete-delay: 0ms;
+  --profile-delete-duration: 200ms;
   --profile-dialog-animation-duration: 300ms;
 }
 
@@ -94,6 +96,58 @@ h1 {
   max-width: var(--profile-size);
 }
 
+.profile-delete-button {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--profile-size) + 120px);
+  z-index: 22;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--editing-transition-duration) ease-out;
+  width: auto;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #E9E3D5;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+  font-size: clamp(15px, 2.3vw, 20px);
+  font-weight: 700;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.18);
+}
+
+.profile-delete-button.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  animation:
+    profile-delete-appear
+    var(--profile-delete-duration)
+    ease-out
+    var(--profile-delete-delay)
+    both;
+}
+
+@keyframes profile-delete-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.profile-delete-button:focus-visible {
+  outline: 3px solid #666666;
+  outline-offset: 3px;
+}
+
 @keyframes clignotement-soulignement {
   0%, 100% {
     text-decoration-color: rgba(233, 227, 213, 0.35);
@@ -155,6 +209,7 @@ h1 {
 /* MOTS-CLÉS : carte profil, sélection, nom et image du cheval. */
 .profile-item {
   display: flex;
+  position: relative;
   flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
@@ -228,8 +283,13 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .titre__label {
+  .titre__label,
+  .profile-delete-button {
     transition: none;
+  }
+
+  .profile-delete-button.is-visible {
+    animation: none;
   }
 }
 
@@ -872,6 +932,12 @@ main.page-accueil {
   padding: 0;
 
   z-index: 2;
+  transition: transform 200ms ease-in-out;
+}
+
+.barre-navigation--selection-exercice {
+  pointer-events: none;
+  transform: translateX(-100%);
 }
 
 .bouton-navigation {

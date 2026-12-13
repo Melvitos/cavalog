@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import ExerciceCard from '../components/ExerciceCard'
+import { iconesDisponibles } from '../components/exerciseIcons'
 import './Calendrier.css'
 
 function Calendrier({ onAddExercise, exercicesPlanifies = [] }) {
@@ -153,16 +155,45 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
 
 
       <div className="calendrier__exercices">
-        {exercicesDuJour.map((exercice) => (
-          <div
-            className="calendrier__exercice"
-            key={exercice.id}
-          >
-            {exercice.titre}
-          </div>
-        ))}
+        {exercicesDuJour.map((exercice) => {
+          const Icone =
+            exercice.icone ??
+            iconesDisponibles[exercice.iconeNom]
+
+          return (
+            <div
+              className="calendrier__exercice"
+              key={exercice.id}
+            >
+              <ExerciceCard
+                titre={exercice.titre}
+                categorie={exercice.categorie}
+                icone={Icone}
+                iconeNom={exercice.iconeNom}
+                visible={true}
+              />
+            </div>
+          )
+        })}
       </div>
-      <div className="calendrier__fond" />
+      <div className="calendrier__fond">
+        {exercicesDuJour.length > 0 && (
+          <>
+            <p className="calendrier__nombre-exercices">
+              {exercicesDuJour.length}{' '}
+              {exercicesDuJour.length === 1 ? 'Exercice' : 'Exercices'}
+            </p>
+            <button
+              type="button"
+              className="calendrier__ajouter-suite"
+              aria-label="Ajouter un autre exercice"
+              onClick={() => onAddExercise?.(jourSelectionne)}
+            >
+              <span aria-hidden="true">+</span>
+            </button>
+          </>
+        )}
+      </div>
     </section>
   )
 }

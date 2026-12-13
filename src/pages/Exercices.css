@@ -13,7 +13,8 @@
 }
 
 .bouton-retour-fiche.exercices__retour-calendrier {
-  background-color: #3e455e;
+  background-color: #385B43;
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.30);
 }
 
 .exercices__titre-ajout {

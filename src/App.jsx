@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Trash2 } from 'lucide-react'
 import Accueil from './pages/Accueil'
 
 const MAX_PROFILE_NAME_LENGTH = 35
@@ -43,7 +44,13 @@ function resizeImage(file, maxSize = 600) {
       const canvas = document.createElement('canvas')
       canvas.width = Math.round(img.width * ratio)
       canvas.height = Math.round(img.height * ratio)
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+      const context = canvas.getContext('2d')
+      if (!context) {
+        URL.revokeObjectURL(tempUrl)
+        reject(new Error('Canvas indisponible'))
+        return
+      }
+      context.drawImage(img, 0, 0, canvas.width, canvas.height)
 
       URL.revokeObjectURL(tempUrl)
       resolve(canvas.toDataURL('image/jpeg', 0.8))
@@ -56,6 +63,28 @@ function resizeImage(file, maxSize = 600) {
 
     img.src = tempUrl
   })
+}
+
+function isHeicFile(file) {
+  const name = file.name?.toLowerCase() ?? ''
+  const type = file.type?.toLowerCase() ?? ''
+  return (
+    type === 'image/heic' ||
+    type === 'image/heif' ||
+    name.endsWith('.heic') ||
+    name.endsWith('.heif')
+  )
+}
+
+async function convertHeicToJpeg(file) {
+  const { default: heic2any } = await import('heic2any')
+  const converted = await heic2any({
+    blob: file,
+    toType: 'image/jpeg',
+    quality: 0.8,
+  })
+
+  return Array.isArray(converted) ? converted[0] : converted
 }
 
 // MOTS-CLÉS : carrousel, échelle visuelle, profil centré.
@@ -166,7 +195,13 @@ function App() {
 
     if (!image) return
 
-    if (!image.type.startsWith('image/')) {
+    const isHeic = isHeicFile(image)
+    const isImage =
+      image.type.startsWith('image/') ||
+      isHeic ||
+      /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(image.name)
+
+    if (!isImage) {
       setError('Veuillez choisir un fichier image.')
       return
     }
@@ -178,8 +213,18 @@ function App() {
     try {
       imageUrl = await resizeImage(image)
     } catch {
-      setError("Impossible de lire cette image.")
-      return
+      if (!isHeic) {
+        setError("Impossible de lire cette image.")
+        return
+      }
+
+      try {
+        const jpegBlob = await convertHeicToJpeg(image)
+        imageUrl = await resizeImage(jpegBlob)
+      } catch {
+        setError("Impossible de convertir cette image HEIC.")
+        return
+      }
     }
 
     if (targetProfileId) {
@@ -249,6 +294,59 @@ function App() {
   // MOTS-CLÉS : carrousel, défilement, échelle visuelle.
   function handleProfileScroll(event) {
     updateProfileScales(event.currentTarget)
+    if (!isEditing) return
+
+    const list = event.currentTarget
+    const listCenter = list.getBoundingClientRect().left + list.clientWidth / 2
+    const centeredItem = Array.from(
+      list.querySelectorAll('.profile-item'),
+    ).reduce((closest, item) => {
+      const rect = item.getBoundingClientRect()
+      const distance = Math.abs(rect.left + rect.width / 2 - listCenter)
+      return !closest || distance < closest.distance
+        ? { item, distance }
+        : closest
+    }, null)
+
+    if (!centeredItem) return
+
+    const profileId = centeredItem.item.dataset.profileId
+    if (profileId === editingProfile) return
+
+    const profileToEdit = profiles.find(
+      (profile) => profile.id === profileId,
+    )
+    if (!profileToEdit) return
+
+    setEditingProfile(profileId)
+    setEditingProfileName(profileToEdit.name.slice(0, MAX_PROFILE_NAME_LENGTH))
+    setEditingNameError('')
+  }
+
+  function deleteEditingProfile() {
+    const profileToDelete = profiles.find(
+      (profile) => profile.id === editingProfile,
+    )
+    if (!profileToDelete) return
+
+    if (
+      !window.confirm(
+        `Voulez-vous vraiment supprimer le profil "${profileToDelete.name}" ?`,
+      )
+    ) {
+      return
+    }
+
+    setProfiles((currentProfiles) =>
+      currentProfiles.filter((profile) => profile.id !== editingProfile),
+    )
+    if (selectedProfile?.id === editingProfile) {
+      setSelectedProfile(null)
+    }
+    setEditingProfile(null)
+    setEditingProfileName('')
+    setEditingNameError('')
+    setIsEditing(false)
   }
 
   function saveEditingProfileName() {
@@ -328,7 +426,7 @@ function App() {
           ref={fileInputRef}
           className="profile-image-input"
           type="file"
-          accept="image/*"
+          accept="image/*,.heic,.heif,image/heic,image/heif"
           onChange={handleImageSelection}
           onCancel={handleImageCancel}
           aria-label="Choisir une image pour le profil"
@@ -475,6 +573,21 @@ function App() {
                     </p>
                   )}
               </div>
+              {editingProfile === profile.id && (
+                <button
+                  className={`profile-delete-button ${
+                    isEditing ? 'is-visible' : ''
+                  }`}
+                  type="button"
+                  disabled={!isEditing}
+                  aria-hidden={!isEditing}
+                  aria-label={`Supprimer le profil ${profile.name}`}
+                  onClick={deleteEditingProfile}
+                >
+                  <Trash2 size={20} strokeWidth={2.5} aria-hidden="true" />
+                  <span>Supprimer</span>
+                </button>
+              )}
             </div>
           ))}
 
