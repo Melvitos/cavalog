@@ -21,12 +21,20 @@
     margin-top: 10px;
 }
 
+.exercice-card__infos {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 .exercice-card__infos h3 {
     margin: 0;
     font-size: 18px;
     font-weight: 700;
     font-family: 'Nunito', sans-serif;
     color: #385B43;
+    white-space: nowrap;
+    overflow: hidden;
+    line-height: 1.15;
 }
 
 .exercice-card__infos p {
@@ -65,6 +73,11 @@
 .exercice-card__details--ajouter {
     width: 40px;
     height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    flex: 0 0 40px;
+    box-sizing: border-box;
+    aspect-ratio: 1 / 1;
     margin-right: 12px;
     padding: 0;
     border: 2px solid #385B43;

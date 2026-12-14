@@ -192,14 +192,13 @@ function Exercices({
   className="exercices__page"
   ref={(element) => (pagesRef.current[0] = element)}
 >
-  {!modeAjoutCalendrier && (
   <button
+    type="button"
     className="exercices__creer"
     onClick={onCreateExercice}
   >
     + Créer un exercice
   </button>
-)}
 
   {mesExercices
     .filter((exercice) =>

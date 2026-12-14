@@ -3,10 +3,6 @@ A CORRIGER
 
     Réduire l'échelle du titre de l'exercice, sinon dépasse et trop grand
 
-    Quand on appuie sur Ajouter un exercice, on ait la possibilité d'en créer un par la même occasion
-
-    La gueule des boutons Ajouter un exo est déformée
-
 
 
 

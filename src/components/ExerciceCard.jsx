@@ -1,4 +1,5 @@
 
+import { useLayoutEffect, useRef } from 'react'
 import './ExerciceCard.css'
 
 function ExerciceCard({
@@ -18,6 +19,35 @@ function ExerciceCard({
   materiel,
   allure,
 }) {
+  const titreRef = useRef(null)
+
+  useLayoutEffect(() => {
+    const titreElement = titreRef.current
+    if (!titreElement) return
+
+    const ajusterTitre = () => {
+      titreElement.style.fontSize = '18px'
+
+      const largeurDisponible = titreElement.clientWidth
+      const largeurTexte = titreElement.scrollWidth
+
+      if (largeurTexte > largeurDisponible && largeurTexte > 0) {
+        const nouvelleTaille = Math.max(
+          10,
+          (18 * largeurDisponible) / largeurTexte,
+        )
+        titreElement.style.fontSize = `${nouvelleTaille}px`
+      }
+    }
+
+    ajusterTitre()
+
+    const observer = new ResizeObserver(ajusterTitre)
+    observer.observe(titreElement)
+
+    return () => observer.disconnect()
+  }, [titre, modeAjoutCalendrier])
+
   if (!visible) return null
 
   return (
@@ -27,7 +57,7 @@ function ExerciceCard({
       </div>
 
       <div className="exercice-card__infos">
-        <h3>{titre}</h3>
+        <h3 ref={titreRef}>{titre}</h3>
         <p>{categorie}</p>
       </div>
 

@@ -114,9 +114,31 @@ function App() {
   const [profiles, setProfiles] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('cavalog-profils')) || []
-      return saved.map((profile) => ({
+      if (!Array.isArray(saved)) return []
+
+      return saved
+        .filter((profile) => profile && typeof profile === 'object')
+        .map((profile) => ({
         ...profile,
         id: profile.id ?? createId(),
+        name:
+          typeof profile.name === 'string'
+            ? profile.name.slice(0, MAX_PROFILE_NAME_LENGTH)
+            : 'Cheval',
+        imageUrl:
+          typeof profile.imageUrl === 'string' ? profile.imageUrl : '',
+        race: typeof profile.race === 'string' ? profile.race : '',
+        age: typeof profile.age === 'string' ? profile.age : '',
+        taille: typeof profile.taille === 'string' ? profile.taille : '',
+        robe: typeof profile.robe === 'string' ? profile.robe : '',
+        poids: typeof profile.poids === 'string' ? profile.poids : '',
+        contacts: typeof profile.contacts === 'string' ? profile.contacts : '',
+        antecedentsMedicaux:
+          typeof profile.antecedentsMedicaux === 'string'
+            ? profile.antecedentsMedicaux
+            : '',
+        maladies:
+          typeof profile.maladies === 'string' ? profile.maladies : '',
       }))
     } catch {
       return []

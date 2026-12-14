@@ -12,4 +12,6 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
-registerSW({ immediate: true })
+if (!window.Capacitor) {
+  registerSW({ immediate: true })
+}

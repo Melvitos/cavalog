@@ -25,14 +25,48 @@ const [afficherTitreAjoutCalendrier, setAfficherTitreAjoutCalendrier] =
 const [dateAjoutCalendrier, setDateAjoutCalendrier] = useState(null)
   const [mesExercices, setMesExercices] = useState(() => {
   try {
-    return JSON.parse(localStorage.getItem('cavalog-mes-exercices')) || []
+    const exercices = JSON.parse(
+      localStorage.getItem('cavalog-mes-exercices'),
+    )
+    return Array.isArray(exercices)
+      ? exercices
+          .filter((exercice) => exercice && typeof exercice === 'object')
+          .map((exercice) => ({
+            ...exercice,
+            titre:
+              typeof exercice.titre === 'string'
+                ? exercice.titre
+                : 'Exercice',
+            categorie:
+              typeof exercice.categorie === 'string'
+                ? exercice.categorie
+                : '',
+          }))
+      : []
   } catch {
     return []
   }
 })
 const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
   try {
-    return JSON.parse(localStorage.getItem('cavalog-exercices-planifies')) || []
+    const exercices = JSON.parse(
+      localStorage.getItem('cavalog-exercices-planifies'),
+    )
+    return Array.isArray(exercices)
+      ? exercices
+          .filter((exercice) => exercice && typeof exercice === 'object')
+          .map((exercice) => ({
+            ...exercice,
+            titre:
+              typeof exercice.titre === 'string'
+                ? exercice.titre
+                : 'Exercice',
+            categorie:
+              typeof exercice.categorie === 'string'
+                ? exercice.categorie
+                : '',
+          }))
+      : []
   } catch {
     return []
   }
@@ -85,10 +119,14 @@ const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
       return exerciceSansIcone
     })
 
-    localStorage.setItem(
-      'cavalog-mes-exercices',
-      JSON.stringify(exercicesASauvegarder)
-    )
+    try {
+      localStorage.setItem(
+        'cavalog-mes-exercices',
+        JSON.stringify(exercicesASauvegarder),
+      )
+    } catch {
+      console.warn('Impossible de sauvegarder les exercices')
+    }
   }, [mesExercices])
 
   useEffect(
@@ -101,10 +139,14 @@ const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
   )
 
   useEffect(() => {
-    localStorage.setItem(
-      'cavalog-exercices-planifies',
-      JSON.stringify(exercicesPlanifies)
-    )
+    try {
+      localStorage.setItem(
+        'cavalog-exercices-planifies',
+        JSON.stringify(exercicesPlanifies),
+      )
+    } catch {
+      console.warn('Impossible de sauvegarder le calendrier')
+    }
   }, [exercicesPlanifies])
 
   const indexPage = ordrePages[activeTab]
@@ -205,9 +247,16 @@ function supprimerExercice() {
 
   if (!confirmation) return
 
+  const idExerciceSupprime = exerciceSelectionne.id
+
   setMesExercices((exercices) =>
     exercices.filter(
-      (exercice) => exercice.id !== exerciceSelectionne.id
+      (exercice) => exercice.id !== idExerciceSupprime
+    )
+  )
+  setExercicesPlanifies((exercices) =>
+    exercices.filter(
+      (exercice) => exercice.id !== idExerciceSupprime
     )
   )
 
@@ -234,28 +283,30 @@ function supprimerExercice() {
   }
 
   if (modeEditionExercice) {
-  setMesExercices((exercices) =>
-    exercices.map((exercice) =>
-      exercice.id === exerciceSelectionne.id
-        ? {
-            ...exerciceSelectionne,
-            titre: exerciceSelectionne.titre.trim(),
-          }
-        : exercice
+    const exerciceEnregistre = {
+      ...exerciceSelectionne,
+      titre: exerciceSelectionne.titre.trim(),
+    }
+
+    setMesExercices((exercices) =>
+      exercices.map((exercice) =>
+        exercice.id === exerciceEnregistre.id ? exerciceEnregistre : exercice
+      )
     )
-  )
-} else {
-  const nouvelExercice = {
-    ...exerciceSelectionne,
-    id: crypto.randomUUID(),
-    titre: exerciceSelectionne.titre.trim(),
+    setExerciceSelectionne(exerciceEnregistre)
+  } else {
+    const nouvelExercice = {
+      ...exerciceSelectionne,
+      id: crypto.randomUUID(),
+      titre: exerciceSelectionne.titre.trim(),
+    }
+
+    setMesExercices((exercices) => [...exercices, nouvelExercice])
+    setExerciceSelectionne(nouvelExercice)
   }
 
-  setMesExercices((exercices) => [...exercices, nouvelExercice])
-}
-
-setModeEditionExercice(false)
-setModeCreationExercice(false)
+  setModeEditionExercice(false)
+  setModeCreationExercice(false)
 }
 
   function fermerExercice() {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ExerciceCard from '../components/ExerciceCard'
 import { iconesDisponibles } from '../components/exerciseIcons'
 import './Calendrier.css'
@@ -7,6 +7,62 @@ function Calendrier({ onAddExercise, exercicesPlanifies = [] }) {
   const [dateActuelle, setDateActuelle] = useState(new Date())
   const [sensAnimation, setSensAnimation] = useState('')
   const [jourSelectionne, setJourSelectionne] = useState(new Date())
+  const noteRef = useRef(null)
+  const [notes, setNotes] = useState(() => {
+    try {
+      const notesSauvegardees = JSON.parse(
+        localStorage.getItem('cavalog-notes-calendrier'),
+      )
+      return (
+        notesSauvegardees &&
+        typeof notesSauvegardees === 'object' &&
+        !Array.isArray(notesSauvegardees)
+          ? notesSauvegardees
+          : {}
+      )
+    } catch {
+      return {}
+    }
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        'cavalog-notes-calendrier',
+        JSON.stringify(notes),
+      )
+    } catch {
+      console.warn('Impossible de sauvegarder les notes')
+    }
+  }, [notes])
+
+  const cleDate = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+      date.getDate(),
+    ).padStart(2, '0')}`
+
+  const noteSelectionnee = notes[cleDate(jourSelectionne)] || ''
+
+  useEffect(() => {
+    const zoneNote = noteRef.current
+    if (!zoneNote) return
+
+    zoneNote.style.height = '150px'
+    zoneNote.style.height = `${Math.max(150, zoneNote.scrollHeight)}px`
+  }, [noteSelectionnee, jourSelectionne])
+
+  const modifierNote = (valeur) => {
+    const zoneNote = noteRef.current
+    if (zoneNote) {
+      zoneNote.style.height = '150px'
+      zoneNote.style.height = `${Math.max(150, zoneNote.scrollHeight)}px`
+    }
+
+    setNotes((notesActuelles) => ({
+      ...notesActuelles,
+      [cleDate(jourSelectionne)]: valeur,
+    }))
+  }
 
   // Vérifier si deux dates correspondent au même jour
   const memeJour = (date1, date2) => {
@@ -154,45 +210,61 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
 
 
 
-      <div className="calendrier__exercices">
-        {exercicesDuJour.map((exercice) => {
-          const Icone =
-            exercice.icone ??
-            iconesDisponibles[exercice.iconeNom]
-
-          return (
-            <div
-              className="calendrier__exercice"
-              key={exercice.id}
-            >
-              <ExerciceCard
-                titre={exercice.titre}
-                categorie={exercice.categorie}
-                icone={Icone}
-                iconeNom={exercice.iconeNom}
-                visible={true}
-              />
-            </div>
-          )
-        })}
-      </div>
       <div className="calendrier__fond">
-        {exercicesDuJour.length > 0 && (
-          <>
-            <p className="calendrier__nombre-exercices">
-              {exercicesDuJour.length}{' '}
-              {exercicesDuJour.length === 1 ? 'Exercice' : 'Exercices'}
-            </p>
-            <button
-              type="button"
-              className="calendrier__ajouter-suite"
-              aria-label="Ajouter un autre exercice"
-              onClick={() => onAddExercise?.(jourSelectionne)}
-            >
-              <span aria-hidden="true">+</span>
-            </button>
-          </>
-        )}
+        <div className="calendrier__fond-contenu">
+          {exercicesDuJour.length > 0 && (
+            <>
+              <p className="calendrier__nombre-exercices">
+                {exercicesDuJour.length}{' '}
+                {exercicesDuJour.length === 1 ? 'Exercice' : 'Exercices'}
+              </p>
+              <button
+                type="button"
+                className="calendrier__ajouter-suite"
+                aria-label="Ajouter un autre exercice"
+                onClick={() => onAddExercise?.(jourSelectionne)}
+              >
+                <span aria-hidden="true">+</span>
+              </button>
+            </>
+          )}
+
+          {exercicesDuJour.length > 0 && (
+            <div className="calendrier__exercices">
+              {exercicesDuJour.map((exercice) => {
+                const Icone =
+                  exercice.icone ??
+                  iconesDisponibles[exercice.iconeNom]
+
+                return (
+                  <div
+                    className="calendrier__exercice"
+                    key={exercice.id}
+                  >
+                    <ExerciceCard
+                      titre={exercice.titre}
+                      categorie={exercice.categorie}
+                      icone={Icone}
+                      iconeNom={exercice.iconeNom}
+                      visible={true}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          <section className="calendrier__note">
+            <h3>Note</h3>
+            <textarea
+              ref={noteRef}
+              aria-label="Note du jour"
+              placeholder="Écris ta note..."
+              value={noteSelectionnee}
+              onChange={(event) => modifierNote(event.target.value)}
+            />
+          </section>
+        </div>
       </div>
     </section>
   )
