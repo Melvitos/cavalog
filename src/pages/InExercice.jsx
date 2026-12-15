@@ -322,7 +322,7 @@ function InExercice({
             )}
           </div>
 
-          <div className="exercice__information">
+          <div className={`exercice__information ${modeCreation ? 'exercice__information--pleine-largeur' : ''}`}>
             <div className="exercice__information-titre">
               <Package size={17} />
               <h4>Matériel</h4>
@@ -343,10 +343,10 @@ function InExercice({
             )}
           </div>
 
-          <div className="exercice__information">
+          <div className={`exercice__information ${modeCreation ? 'exercice__information--pleine-largeur' : ''}`}>
             <div className="exercice__information-titre">
               <Footprints size={17} />
-              <h4>Allure</h4>
+              <h4>Allure(s)</h4>
             </div>
             {modeCreation ? (
               <select
@@ -361,6 +361,9 @@ function InExercice({
                 <option value="Pas">Pas</option>
                 <option value="Trot">Trot</option>
                 <option value="Galop">Galop</option>
+                <option value="Pas et trot">Pas et trot</option>
+                <option value="Pas et galop">Pas et galop</option>
+                <option value="Trot et galop">Trot et galop</option>
                 <option value="Toutes les allures">Toutes les allures</option>
               </select>
             ) : (

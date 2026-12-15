@@ -3,6 +3,8 @@ import { Trash2 } from 'lucide-react'
 import Accueil from './pages/Accueil'
 import { lireAvecMigration } from './storage'
 import { clearProfileData, migrateLegacyProfileData } from './storage'
+import { convertHeicToJpeg, isHeicFile } from './imageUtils'
+import { supprimerMediasProfil } from './mediaStorage'
 
 const MAX_PROFILE_NAME_LENGTH = 35
 
@@ -65,28 +67,6 @@ function resizeImage(file, maxSize = 600) {
 
     img.src = tempUrl
   })
-}
-
-function isHeicFile(file) {
-  const name = file.name?.toLowerCase() ?? ''
-  const type = file.type?.toLowerCase() ?? ''
-  return (
-    type === 'image/heic' ||
-    type === 'image/heif' ||
-    name.endsWith('.heic') ||
-    name.endsWith('.heif')
-  )
-}
-
-async function convertHeicToJpeg(file) {
-  const { default: heic2any } = await import('heic2any')
-  const converted = await heic2any({
-    blob: file,
-    toType: 'image/jpeg',
-    quality: 0.8,
-  })
-
-  return Array.isArray(converted) ? converted[0] : converted
 }
 
 // MOTS-CLÉS : carrousel, échelle visuelle, profil centré.
@@ -477,7 +457,7 @@ function App() {
     }
   }
 
-  function deleteEditingProfile() {
+  async function deleteEditingProfile() {
     const profileToDelete = profiles.find(
       (profile) => profile.id === editingProfile,
     )
@@ -488,6 +468,14 @@ function App() {
         `Voulez-vous vraiment supprimer le profil "${profileToDelete.name}" ?`,
       )
     ) {
+      return
+    }
+
+    try {
+      await supprimerMediasProfil(editingProfile)
+    } catch (error) {
+      console.error('Impossible de supprimer les médias du profil', error)
+      window.alert('Impossible de supprimer les médias du profil. Réessaie.')
       return
     }
 

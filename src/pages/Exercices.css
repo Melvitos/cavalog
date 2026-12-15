@@ -136,6 +136,10 @@
   box-sizing: border-box;
 }
 
+.exercices__page:first-child {
+  padding-bottom: 10px;
+}
+
 .page-in-exercice {
   position: fixed;
   inset: 0;

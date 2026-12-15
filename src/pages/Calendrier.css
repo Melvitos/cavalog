@@ -1,5 +1,7 @@
 .page-calendrier {
   position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
@@ -26,6 +28,7 @@
 
 .barre-semaine {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
 
@@ -118,10 +121,11 @@
 /* Conteneur des 7 jours */
 .jours-semaine {
   display: grid;
+  flex-shrink: 0;
   grid-template-columns: repeat(7, 1fr);
 
   width: 95%;
-  margin: 20px auto;
+  margin: 0 auto 20px;
   position: relative;
   z-index: 1;
 }
@@ -186,6 +190,7 @@
 
 .calendrier__fond {
   position: relative;
+  flex: 1 0 auto;
   min-height: 550px;
   height: auto;
   margin-top: 0;
@@ -379,22 +384,232 @@
   outline-offset: 2px;
 }
 
+.calendrier__medias {
+  width: 85%;
+  margin: 0 auto;
+  color: #E9E3D5;
+  font-family: 'Nunito', sans-serif;
+}
+
+.calendrier__medias-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.calendrier__medias-entete h3 {
+  margin: 0;
+  color: white;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.calendrier__medias-ajouter {
+  position: relative;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #E9E3D5;
+  color: #424D78;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.calendrier__medias-ajouter--inactif {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.calendrier__medias-ajouter input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.calendrier__medias-ajouter:focus-within,
+.calendrier__media:focus-visible {
+  outline: 3px solid #C58D79;
+  outline-offset: 3px;
+}
+
+.calendrier__medias-aide,
+.calendrier__medias-erreur {
+  margin: 8px 0 12px;
+  font-size: 13px;
+}
+
+.calendrier__medias-erreur,
+.calendrier__media-dialogue-erreur {
+  color: #fff;
+  font-weight: 700;
+}
+
+.calendrier__medias-grille {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.calendrier__media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #59648F;
+  color: white;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.calendrier__media img,
+.calendrier__media video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.calendrier__media-erreur {
+  padding: 6px;
+  font-size: 12px;
+}
+
+.calendrier__media-lecture {
+  position: absolute;
+  padding: 7px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  fill: white;
+}
+
+.calendrier__media-fond {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 70px 16px 24px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.92);
+}
+
+.calendrier__media-fond > img,
+.calendrier__media-fond > video {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.calendrier__media-actions {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+  display: flex;
+  gap: 10px;
+}
+
+.calendrier__media-actions button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: #E9E3D5;
+  color: #424D78;
+  cursor: pointer;
+}
+
 .calendrier__exercice {
   --calendrier-exercice-width: 100%;
   --calendrier-exercice-height: 80px;
 
+  position: relative;
   width: var(--calendrier-exercice-width);
   height: var(--calendrier-exercice-height);
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.calendrier__exercice-carte {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
   padding: 10px 0;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   background-color: #E9E3D5;
   border-radius: 12px;
+  touch-action: pan-y;
+  user-select: none;
+  transition: transform 0.2s ease;
+}
+
+.calendrier__exercice-carte--ouverte {
+  transform: translateX(-76px);
+}
+
+.calendrier__exercice-carte--glissement {
+  transition: none;
+}
+
+.calendrier__exercice-carte:focus-visible,
+.calendrier__supprimer:focus-visible {
+  outline: 3px solid #385B43;
+  outline-offset: -3px;
+}
+
+.calendrier__supprimer {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background-color: #A96755;
+  color: #fff;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendrier__exercice-carte {
+    transition: none;
+  }
 }
 
 .calendrier__exercice .exercice-card {
   width: 100%;
   height: 100%;
   margin-top: 0;
+}
+
+.calendrier__exercice .exercice-card__icone {
+  width: 56px;
+  height: 56px;
+  background-color: rgba(56, 91, 67, 0.16);
+}
+
+.calendrier__exercice .exercice-card__details {
+  filter: none;
+}
+
+.calendrier__exercice .exercice-card__details img {
+  filter: brightness(0);
+  opacity: 0.7;
 }

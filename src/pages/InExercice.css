@@ -245,6 +245,12 @@
   background-color: #F0EBDD;
 }
 
+@media (max-width: 500px) {
+  .exercice__information--pleine-largeur {
+    grid-column: 1 / -1;
+  }
+}
+
 .exercice__information h4 {
   margin: 0 0 5px;
   color: #82947A;

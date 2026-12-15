@@ -4,6 +4,7 @@ import Calendrier from './Calendrier'
 import Exercices from './Exercices'
 import Fiche from './Fiche'
 import InExercice from './InExercice'
+import { trouverIcone } from '../components/exerciseIcons'
 import { profileStorageKey } from '../storage'
 
 function createId() {
@@ -189,6 +190,15 @@ const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
     setExerciceSelectionne(exercice)
   }
 
+  function ouvrirExerciceCalendrier(exercice) {
+    const exerciceActuel =
+      mesExercices.find((personnel) => personnel.id === exercice.id) ?? exercice
+    ouvrirExercice({
+      ...exerciceActuel,
+      icone: trouverIcone(exerciceActuel.icone, exerciceActuel.iconeNom),
+    })
+  }
+
   function ouvrirCreationExercice() {
     setModeEditionExercice(false)
     setModeCreationExercice(true)
@@ -262,6 +272,15 @@ function ajouterExerciceCalendrier(exercice) {
     setAfficherTitreAjoutCalendrier(false)
     titreAjoutTimeoutRef.current = null
   }, 200)
+}
+
+function supprimerExerciceCalendrier(exerciceASupprimer) {
+  setExercicesPlanifies((exercices) => {
+    // Plusieurs occurrences peuvent partager l'identifiant d'un exercice personnel.
+    const index = exercices.indexOf(exerciceASupprimer)
+    if (index === -1) return exercices
+    return exercices.filter((_, position) => position !== index)
+  })
 }
 
   function modifierExercice() {
@@ -441,7 +460,10 @@ function supprimerExercice() {
 <Calendrier
   key={selectedProfile?.id ?? 'aucun-profil'}
   onAddExercise={ouvrirAjoutCalendrier}
+  onRemoveExercise={supprimerExerciceCalendrier}
+  onOpenExercise={ouvrirExerciceCalendrier}
   exercicesPlanifies={exercicesPlanifies}
+  mesExercices={mesExercices}
   profileId={selectedProfile?.id}
 />
 
