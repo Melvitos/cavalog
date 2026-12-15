@@ -1,5 +1,5 @@
 {
-  "name": "cavalog",
+  "name": "cavaluma",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "assets:android": "node -e \"const sharp=require('sharp');const fs=require('fs');const src='public/pwa-512x512.png';(async()=>{for(const [n,d] of [[48,'mdpi'],[72,'hdpi'],[96,'xhdpi'],[144,'xxhdpi'],[192,'xxxhdpi']]){await fs.promises.mkdir('android/app/src/main/res/mipmap-'+d,{recursive:true});await sharp(src).resize(n,n).png().toFile('android/app/src/main/res/mipmap-'+d+'/ic_launcher.png');await sharp(src).resize(n,n).png().toFile('android/app/src/main/res/mipmap-'+d+'/ic_launcher_round.png');await sharp(src).resize(n*2,n*2).png().toFile('android/app/src/main/res/mipmap-'+d+'/ic_launcher_foreground.png')}})().catch(e=>{console.error(e);process.exit(1)})\""
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",
@@ -19,6 +20,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

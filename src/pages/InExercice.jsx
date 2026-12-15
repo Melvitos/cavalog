@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   Activity,
   AlignHorizontalSpaceAround,
@@ -78,6 +78,21 @@ function InExercice({
   onDelete,
 }) {
   const [selecteurOuvert, setSelecteurOuvert] = useState(false)
+  const objectifRef = useRef(null)
+  const deroulementRef = useRef(null)
+  const materielRef = useRef(null)
+
+  function ajusterHauteur(textarea) {
+    if (!textarea) return
+    textarea.style.height = 'auto'
+    textarea.style.height = `${Math.max(84, textarea.scrollHeight)}px`
+  }
+
+  useLayoutEffect(() => {
+    ajusterHauteur(objectifRef.current)
+    ajusterHauteur(deroulementRef.current)
+    ajusterHauteur(materielRef.current)
+  }, [exercice?.objectif, exercice?.deroulement, exercice?.materiel, modeCreation])
 
   if (!exercice) return null
 
@@ -219,13 +234,15 @@ function InExercice({
         <h3>Objectif</h3>
         {modeCreation ? (
           <textarea
+            ref={objectifRef}
             aria-label="Objectif de l'exercice"
             placeholder="Décris l'objectif de cet exercice..."
             rows={3}
             value={exercice.objectif ?? ''}
-            onChange={(event) =>
+            onChange={(event) => {
+              ajusterHauteur(event.currentTarget)
               modifierChamp('objectif', event.target.value)
-            }
+            }}
           />
         ) : (
           <p>{exercice.objectif || 'Objectif à compléter.'}</p>
@@ -236,13 +253,15 @@ function InExercice({
         <h3>Déroulement</h3>
         {modeCreation ? (
           <textarea
+            ref={deroulementRef}
             aria-label="Déroulement de l'exercice"
             placeholder="Décris les étapes de l'exercice, une par ligne..."
             rows={5}
             value={deroulementTexte}
-            onChange={(event) =>
+            onChange={(event) => {
+              ajusterHauteur(event.currentTarget)
               modifierChamp('deroulement', event.target.value.split('\n'))
-            }
+            }}
           />
         ) : Array.isArray(exercice.deroulement) &&
           exercice.deroulement.length > 0 ? (
@@ -310,16 +329,13 @@ function InExercice({
             </div>
             {modeCreation ? (
               <textarea
+  ref={materielRef}
   aria-label="Matériel"
   placeholder="Ex. : 4 plots, ..."
   value={exercice.materiel ?? ''}
   onChange={(event) => {
-    const textarea = event.currentTarget
-
-    textarea.style.height = 'auto'
-    textarea.style.height = `${textarea.scrollHeight}px`
-
-    modifierChamp('materiel', textarea.value)
+    ajusterHauteur(event.currentTarget)
+    modifierChamp('materiel', event.target.value)
   }}
 />
             ) : (

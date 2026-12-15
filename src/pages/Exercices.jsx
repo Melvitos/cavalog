@@ -74,6 +74,11 @@ function Exercices({
 
     ajusterHauteur()
 
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', ajusterHauteur)
+      return () => window.removeEventListener('resize', ajusterHauteur)
+    }
+
     const observer = new ResizeObserver(ajusterHauteur)
     observer.observe(pageActive)
 

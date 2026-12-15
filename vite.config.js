@@ -7,12 +7,15 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   plugins: [
     react(),
-    // Configuration installable et mise à jour automatique de Cavalog.
+    // Configuration installable et mise à jour automatique de Cavaluma.
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        cleanupOutdatedCaches: true,
+      },
       manifest: {
-        name: 'Cavalog',
-        short_name: 'Cavalog',
+        name: 'Cavaluma',
+        short_name: 'Cavaluma',
         description: 'Le carnet de suivi de tes chevaux',
         theme_color: '#82947A',
         background_color: '#82947A',

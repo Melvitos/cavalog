@@ -1,11 +1,3 @@
-A CORRIGER
-    Double tap sur un jour de la semaine = crash ?
-
-    Réduire l'échelle du titre de l'exercice, sinon dépasse et trop grand
-
-
-
-
 Empêche le texte d'être sur plusieurs lignes
     white-space: nowrap;
 

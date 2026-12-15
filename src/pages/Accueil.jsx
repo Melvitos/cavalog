@@ -4,6 +4,14 @@ import Calendrier from './Calendrier'
 import Exercices from './Exercices'
 import Fiche from './Fiche'
 import InExercice from './InExercice'
+import { profileStorageKey } from '../storage'
+
+function createId() {
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  )
+}
 
 // useState mémorise une information qui peut changer //
 function Accueil({
@@ -25,8 +33,9 @@ const [afficherTitreAjoutCalendrier, setAfficherTitreAjoutCalendrier] =
 const [dateAjoutCalendrier, setDateAjoutCalendrier] = useState(null)
   const [mesExercices, setMesExercices] = useState(() => {
   try {
+  const cleProfil = profileStorageKey(selectedProfile?.id, 'mes-exercices')
     const exercices = JSON.parse(
-      localStorage.getItem('cavalog-mes-exercices'),
+    cleProfil ? localStorage.getItem(cleProfil) : null,
     )
     return Array.isArray(exercices)
       ? exercices
@@ -49,14 +58,19 @@ const [dateAjoutCalendrier, setDateAjoutCalendrier] = useState(null)
 })
 const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
   try {
+    const cleProfil = profileStorageKey(
+      selectedProfile?.id,
+      'exercices-planifies',
+    )
     const exercices = JSON.parse(
-      localStorage.getItem('cavalog-exercices-planifies'),
+      cleProfil ? localStorage.getItem(cleProfil) : null,
     )
     return Array.isArray(exercices)
       ? exercices
           .filter((exercice) => exercice && typeof exercice === 'object')
           .map((exercice) => ({
             ...exercice,
+            icone: undefined,
             titre:
               typeof exercice.titre === 'string'
                 ? exercice.titre
@@ -113,6 +127,9 @@ const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
   }, [selectedProfile?.name])
 
   useEffect(() => {
+    const cleProfil = profileStorageKey(selectedProfile?.id, 'mes-exercices')
+    if (!cleProfil) return
+
     const exercicesASauvegarder = mesExercices.map((exercice) => {
       const exerciceSansIcone = { ...exercice }
       delete exerciceSansIcone.icone
@@ -121,13 +138,13 @@ const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
 
     try {
       localStorage.setItem(
-        'cavalog-mes-exercices',
+        cleProfil,
         JSON.stringify(exercicesASauvegarder),
       )
     } catch {
       console.warn('Impossible de sauvegarder les exercices')
     }
-  }, [mesExercices])
+  }, [mesExercices, selectedProfile?.id])
 
   useEffect(
     () => () => {
@@ -139,15 +156,27 @@ const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
   )
 
   useEffect(() => {
+    const cleProfil = profileStorageKey(
+      selectedProfile?.id,
+      'exercices-planifies',
+    )
+    if (!cleProfil) return
+
+    const exercicesPlanifiesSauvegardes = exercicesPlanifies.map((exercice) => {
+      const exerciceSansIcone = { ...exercice }
+      delete exerciceSansIcone.icone
+      return exerciceSansIcone
+    })
+
     try {
       localStorage.setItem(
-        'cavalog-exercices-planifies',
-        JSON.stringify(exercicesPlanifies),
+        cleProfil,
+        JSON.stringify(exercicesPlanifiesSauvegardes),
       )
     } catch {
       console.warn('Impossible de sauvegarder le calendrier')
     }
-  }, [exercicesPlanifies])
+  }, [exercicesPlanifies, selectedProfile?.id])
 
   const indexPage = ordrePages[activeTab]
   const decalage = indexPage * (100 / 3)
@@ -204,13 +233,20 @@ function naviguerDepuisBarre(onglet) {
     setDateAjoutCalendrier(null)
   }
 
+  if (onglet === 'calendrier') {
+    window.requestAnimationFrame(() => {
+      const pageCalendrier = document.querySelector('.page-calendrier')
+      pageCalendrier?.scrollTo({ top: 0, behavior: 'smooth' })
+    })
+  }
+
   setActiveTab(onglet)
 }
 
 function ajouterExerciceCalendrier(exercice) {
   const nouvelExercice = {
     ...exercice,
-    id: exercice.id ?? crypto.randomUUID(),
+  id: exercice.id ?? createId(),
     date: dateAjoutCalendrier,
   }
 
@@ -297,7 +333,7 @@ function supprimerExercice() {
   } else {
     const nouvelExercice = {
       ...exerciceSelectionne,
-      id: crypto.randomUUID(),
+      id: createId(),
       titre: exerciceSelectionne.titre.trim(),
     }
 
@@ -403,8 +439,10 @@ function supprimerExercice() {
 
               {/* Page calendrier */}
 <Calendrier
+  key={selectedProfile?.id ?? 'aucun-profil'}
   onAddExercise={ouvrirAjoutCalendrier}
   exercicesPlanifies={exercicesPlanifies}
+  profileId={selectedProfile?.id}
 />
 
 {/* Page exercices */}

@@ -1,5 +1,6 @@
 
 import { useLayoutEffect, useRef } from 'react'
+import { trouverNomIcone } from './exerciseIcons'
 import './ExerciceCard.css'
 
 function ExerciceCard({
@@ -42,6 +43,11 @@ function ExerciceCard({
 
     ajusterTitre()
 
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', ajusterTitre)
+      return () => window.removeEventListener('resize', ajusterTitre)
+    }
+
     const observer = new ResizeObserver(ajusterTitre)
     observer.observe(titreElement)
 
@@ -50,10 +56,16 @@ function ExerciceCard({
 
   if (!visible) return null
 
+  const IconeValide =
+    typeof Icone === 'function' ||
+    (Icone && typeof Icone === 'object' && Icone.$$typeof)
+      ? Icone
+      : null
+
   return (
     <div className="exercice-card">
       <div className="exercice-card__icone">
-        {Icone && <Icone size={32} />}
+        {IconeValide && <IconeValide size={32} />}
       </div>
 
       <div className="exercice-card__infos">
@@ -75,14 +87,8 @@ function ExerciceCard({
       id,
       titre,
       categorie,
-      icone: Icone,
-      iconeNom:
-        iconeNom ??
-        Icone?.displayName ??
-        Icone?.render?.displayName ??
-        Icone?.name ??
-        Icone?.render?.name ??
-        '',
+      icone: IconeValide,
+      iconeNom: trouverNomIcone(IconeValide, iconeNom),
       objectif,
       deroulement,
       difficulte,

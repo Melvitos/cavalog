@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import Accueil from './pages/Accueil'
+import { lireAvecMigration } from './storage'
+import { clearProfileData, migrateLegacyProfileData } from './storage'
 
 const MAX_PROFILE_NAME_LENGTH = 35
 
@@ -28,7 +30,7 @@ function showProfileNameLimitFeedback(input) {
 // Fabrique un identifiant unique pour chaque profil.
 function createId() {
   return (
-    crypto.randomUUID?.() ??
+    globalThis.crypto?.randomUUID?.() ??
     `${Date.now()}-${Math.random().toString(36).slice(2)}`
   )
 }
@@ -113,7 +115,9 @@ function App() {
   // MOTS-CLÉS : profils affichés, messages d'erreur, modale.
   const [profiles, setProfiles] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('cavalog-profils')) || []
+      const saved = JSON.parse(
+        lireAvecMigration('cavaluma-profils', 'cavalog-profils'),
+      ) || []
       if (!Array.isArray(saved)) return []
 
       return saved
@@ -162,13 +166,28 @@ function App() {
   const pendingProfileNameRef = useRef('')
   const pendingProfileImageTargetRef = useRef('')
   const previousProfileCountRef = useRef(0)
+  const editingScrollLeftRef = useRef(null)
+  const dragProfileListRef = useRef({
+    active: false,
+    pointerId: null,
+    startX: 0,
+    startScrollLeft: 0,
+    moved: false,
+    profileId: null,
+  })
+  const suppressProfileClickRef = useRef(false)
+  const profileSnapTimeoutRef = useRef(null)
 
     // Sauvegarde les profils à chaque modification.
   useEffect(() => {
     try {
-      localStorage.setItem('cavalog-profils', JSON.stringify(profiles))
+      localStorage.setItem('cavaluma-profils', JSON.stringify(profiles))
     } catch {
       console.warn('Impossible de sauvegarder les profils (stockage plein ?)')
+    }
+
+    if (profiles.length > 0) {
+      migrateLegacyProfileData(profiles[0].id)
     }
   }, [profiles])
 
@@ -179,6 +198,15 @@ function App() {
     input.style.height = 'auto'
     input.style.height = `${input.scrollHeight}px`
   }, [editingProfileName, editingProfile])
+
+  useLayoutEffect(() => {
+    if (!isEditing) return
+
+    const list = profileListRef.current
+    if (!list || editingScrollLeftRef.current === null) return
+
+    list.scrollLeft = editingScrollLeftRef.current
+  }, [isEditing])
 
   // MOTS-CLÉS : redimensionnement, défilement, mise à l'échelle des profils.
   useEffect(() => {
@@ -314,17 +342,18 @@ function App() {
   }
 
   // MOTS-CLÉS : carrousel, défilement, échelle visuelle.
-  function handleProfileScroll(event) {
-    updateProfileScales(event.currentTarget)
-    if (!isEditing) return
+  function centerNearestProfileSmooth(list) {
+    if (!list || isEditing) return
 
-    const list = event.currentTarget
-    const listCenter = list.getBoundingClientRect().left + list.clientWidth / 2
+    const listCenter =
+      list.getBoundingClientRect().left + list.clientWidth / 2
     const centeredItem = Array.from(
       list.querySelectorAll('.profile-item'),
     ).reduce((closest, item) => {
       const rect = item.getBoundingClientRect()
-      const distance = Math.abs(rect.left + rect.width / 2 - listCenter)
+      const distance = Math.abs(
+        rect.left + rect.width / 2 - listCenter,
+      )
       return !closest || distance < closest.distance
         ? { item, distance }
         : closest
@@ -332,17 +361,120 @@ function App() {
 
     if (!centeredItem) return
 
-    const profileId = centeredItem.item.dataset.profileId
-    if (profileId === editingProfile) return
+    const itemRect = centeredItem.item.getBoundingClientRect()
+    const itemCenter = itemRect.left + itemRect.width / 2
+    const centerOffset = itemCenter - listCenter
 
-    const profileToEdit = profiles.find(
-      (profile) => profile.id === profileId,
+    if (Math.abs(centerOffset) > 1) {
+      list.scrollTo({
+        left: list.scrollLeft + centerOffset,
+        behavior: 'smooth',
+      })
+    }
+  }
+
+  function scheduleProfileSnap(list) {
+    if (isEditing || dragProfileListRef.current.active) return
+
+    if (profileSnapTimeoutRef.current) {
+      window.clearTimeout(profileSnapTimeoutRef.current)
+    }
+    profileSnapTimeoutRef.current = window.setTimeout(() => {
+      centerNearestProfileSmooth(list)
+      profileSnapTimeoutRef.current = null
+    }, 140)
+  }
+
+  function handleProfileScroll(event) {
+    updateProfileScales(event.currentTarget)
+    if (isEditing) return
+    scheduleProfileSnap(event.currentTarget)
+  }
+
+  function activateProfile(profileId) {
+    const profile = profiles.find((item) => item.id === profileId)
+    const list = profileListRef.current
+    if (!profile || !list) return
+
+    const listCenter =
+      list.getBoundingClientRect().left + list.clientWidth / 2
+    const item = Array.from(list.querySelectorAll('.profile-item')).find(
+      (profileItem) => profileItem.dataset.profileId === profileId,
     )
-    if (!profileToEdit) return
+    if (!item) return
 
-    setEditingProfile(profileId)
-    setEditingProfileName(profileToEdit.name.slice(0, MAX_PROFILE_NAME_LENGTH))
-    setEditingNameError('')
+    const itemRect = item.getBoundingClientRect()
+    const itemCenter = itemRect.left + itemRect.width / 2
+    const centerOffset = itemCenter - listCenter
+
+    if (Math.abs(centerOffset) <= Math.min(16, itemRect.width * 0.1)) {
+      setSelectedProfile(profile)
+      setCurrentPage('page-accueil')
+    } else {
+      list.scrollTo({
+        left: list.scrollLeft + centerOffset,
+        behavior: 'smooth',
+      })
+    }
+  }
+
+  function handleProfileDragStart(event) {
+    if (isEditing || event.pointerType === 'touch') return
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+
+    const list = event.currentTarget
+    const profileItem = event.target.closest?.('.profile-item')
+    dragProfileListRef.current = {
+      active: true,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startScrollLeft: list.scrollLeft,
+      moved: false,
+      profileId: profileItem?.dataset.profileId ?? null,
+    }
+    suppressProfileClickRef.current = false
+    list.setPointerCapture?.(event.pointerId)
+    list.classList.add('is-dragging')
+  }
+
+  function handleProfileDragMove(event) {
+    const drag = dragProfileListRef.current
+    if (!drag.active || drag.pointerId !== event.pointerId) return
+
+    const list = event.currentTarget
+    const distance = event.clientX - drag.startX
+    if (Math.abs(distance) > 3) {
+      drag.moved = true
+      suppressProfileClickRef.current = true
+      list.scrollLeft = drag.startScrollLeft - distance
+    }
+  }
+
+  function handleProfileDragEnd(event) {
+    const drag = dragProfileListRef.current
+    if (!drag.active || drag.pointerId !== event.pointerId) return
+
+    const list = event.currentTarget
+    list.classList.remove('is-dragging')
+    if (list.hasPointerCapture?.(event.pointerId)) {
+      list.releasePointerCapture(event.pointerId)
+    }
+    drag.active = false
+
+    if (!drag.moved) {
+      if (drag.profileId && suppressProfileClickRef.current === false) {
+        activateProfile(drag.profileId)
+        suppressProfileClickRef.current = true
+        window.setTimeout(() => {
+          suppressProfileClickRef.current = false
+        }, 0)
+      }
+    } else {
+      centerNearestProfileSmooth(list)
+      window.setTimeout(() => {
+        suppressProfileClickRef.current = false
+      }, 0)
+    }
   }
 
   function deleteEditingProfile() {
@@ -362,6 +494,7 @@ function App() {
     setProfiles((currentProfiles) =>
       currentProfiles.filter((profile) => profile.id !== editingProfile),
     )
+    clearProfileData(editingProfile)
     if (selectedProfile?.id === editingProfile) {
       setSelectedProfile(null)
     }
@@ -369,6 +502,7 @@ function App() {
     setEditingProfileName('')
     setEditingNameError('')
     setIsEditing(false)
+    editingScrollLeftRef.current = null
   }
 
   function saveEditingProfileName() {
@@ -386,12 +520,14 @@ function App() {
     setIsEditing(false)
     setEditingProfileName('')
     setEditingNameError('')
+    editingScrollLeftRef.current = null
   }
 
   function cancelEditingProfileName() {
     setIsEditing(false)
     setEditingProfileName('')
     setEditingNameError('')
+    editingScrollLeftRef.current = null
   }
 
   function updateSelectedProfile(field, value) {
@@ -413,6 +549,7 @@ function App() {
     <>
       <div className="conteneur-page-accueil">
         <Accueil
+          key={selectedProfile?.id ?? 'aucun-profil'}
           selectedProfile={selectedProfile}
           onChangePage={setCurrentPage}
           onUpdateProfile={updateSelectedProfile}
@@ -460,6 +597,10 @@ function App() {
             profiles.length > 0 ? 'has-profiles' : ''
           } ${isEditing ? 'is-editing' : ''}`}
           onScroll={handleProfileScroll}
+          onPointerDown={handleProfileDragStart}
+          onPointerMove={handleProfileDragMove}
+          onPointerUp={handleProfileDragEnd}
+          onPointerCancel={handleProfileDragEnd}
         >
           {/* MOTS-CLÉS : liste/carrousel des profils et sélection d'un cheval. */}
           {profiles.map((profile) => (
@@ -482,6 +623,7 @@ function App() {
                   isEditing && editingProfile !== profile.id
                 }
                 onClick={(event) => {
+                  if (suppressProfileClickRef.current) return
                   if (isEditing) {
                     if (
                       editingProfile === profile.id &&
@@ -492,34 +634,15 @@ function App() {
                     }
                     return
                   }
-
-                  const list = profileListRef.current
-                  const item = event.currentTarget.closest('.profile-item')
-                  if (!list || !item) return
-
-                  const listRect = list.getBoundingClientRect()
-                  const itemRect = item.getBoundingClientRect()
-                  const listCenter = listRect.left + list.clientWidth / 2
-                  const itemCenter = itemRect.left + itemRect.width / 2
-                  const centerOffset = itemCenter - listCenter
-
-                  if (
-                    Math.abs(centerOffset) <= Math.min(16, itemRect.width * 0.1)
-                  ) {
-                    setSelectedProfile(profile)
-                    setCurrentPage('page-accueil')
-                  } else {
-                    list.scrollTo({
-                      left: list.scrollLeft + centerOffset,
-                      behavior: 'smooth',
-                    })
-                  }
+                  activateProfile(profile.id)
                 }}
               >
                 <img
                   className="profile-image"
                   src={profile.imageUrl}
                   alt=""
+                  draggable="false"
+                  onDragStart={(event) => event.preventDefault()}
                 />
                 <span
                   className={`profile-edit-overlay ${
@@ -649,6 +772,7 @@ function App() {
               } else {
                 const list = profileListRef.current
                 if (!list) return
+                editingScrollLeftRef.current = list.scrollLeft
 
                 const listCenter =
                   list.getBoundingClientRect().left + list.clientWidth / 2

@@ -59,3 +59,48 @@ export const iconesDisponibles = {
   Vent: Wind,
   Enchaînement: Workflow,
 }
+
+export function trouverNomIcone(Icone, iconeNom) {
+  if (typeof iconeNom === 'string' && iconesDisponibles[iconeNom]) {
+    return iconeNom
+  }
+
+  if (typeof iconeNom === 'string') {
+    const nomNormalise = iconeNom.toLowerCase()
+    const correspondanceNom = Object.entries(iconesDisponibles).find(
+      ([, Composant]) =>
+        [
+          Composant?.name,
+          Composant?.displayName,
+          Composant?.render?.name,
+          Composant?.render?.displayName,
+        ]
+          .filter(Boolean)
+          .some(
+            (nom) =>
+              String(nom).toLowerCase().replace(/[^a-z]/g, '') ===
+              nomNormalise.replace(/[^a-z]/g, ''),
+          ),
+    )
+    if (correspondanceNom) return correspondanceNom[0]
+  }
+
+  if (typeof Icone === 'function' || (Icone && typeof Icone === 'object')) {
+    const correspondanceComposant = Object.entries(iconesDisponibles).find(
+      ([, Composant]) => Composant === Icone,
+    )
+    if (correspondanceComposant) return correspondanceComposant[0]
+  }
+
+  return ''
+}
+
+export function trouverIcone(Icone, iconeNom) {
+  if (typeof iconeNom === 'string' && iconesDisponibles[iconeNom]) {
+    return iconesDisponibles[iconeNom]
+  }
+
+  const nomTrouve = trouverNomIcone(Icone, iconeNom)
+  return iconesDisponibles[nomTrouve] ??
+    (typeof Icone === 'function' ? Icone : null)
+}

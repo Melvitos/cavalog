@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import ExerciceCard from '../components/ExerciceCard'
-import { iconesDisponibles } from '../components/exerciseIcons'
+import { trouverIcone } from '../components/exerciseIcons'
+import { profileStorageKey } from '../storage'
 import './Calendrier.css'
 
-function Calendrier({ onAddExercise, exercicesPlanifies = [] }) {
+function Calendrier({ onAddExercise, exercicesPlanifies = [], profileId }) {
   const [dateActuelle, setDateActuelle] = useState(new Date())
   const [sensAnimation, setSensAnimation] = useState('')
   const [jourSelectionne, setJourSelectionne] = useState(new Date())
   const noteRef = useRef(null)
   const [notes, setNotes] = useState(() => {
     try {
+      const cleProfil = profileStorageKey(profileId, 'notes-calendrier')
       const notesSauvegardees = JSON.parse(
-        localStorage.getItem('cavalog-notes-calendrier'),
+        cleProfil ? localStorage.getItem(cleProfil) : null,
       )
       return (
         notesSauvegardees &&
@@ -26,15 +28,18 @@ function Calendrier({ onAddExercise, exercicesPlanifies = [] }) {
   })
 
   useEffect(() => {
+    const cleProfil = profileStorageKey(profileId, 'notes-calendrier')
+    if (!cleProfil) return
+
     try {
       localStorage.setItem(
-        'cavalog-notes-calendrier',
+        cleProfil,
         JSON.stringify(notes),
       )
     } catch {
       console.warn('Impossible de sauvegarder les notes')
     }
-  }, [notes])
+  }, [notes, profileId])
 
   const cleDate = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
@@ -43,21 +48,78 @@ function Calendrier({ onAddExercise, exercicesPlanifies = [] }) {
 
   const noteSelectionnee = notes[cleDate(jourSelectionne)] || ''
 
+  function ajusterHauteurNote(textarea) {
+    if (!textarea) return
+    textarea.style.height = 'auto'
+    textarea.style.height = `${Math.max(115, textarea.scrollHeight)}px`
+  }
+
+  function rendreLigneActiveVisible(textarea) {
+    if (!textarea) return
+
+    const positionCurseur = textarea.selectionStart
+    const lignesAvantCurseur =
+      textarea.value.slice(0, positionCurseur).split('\n').length
+    const hauteurLigne =
+      Number.parseFloat(window.getComputedStyle(textarea).lineHeight) || 22
+    const textareaRect = textarea.getBoundingClientRect()
+    const paddingTop =
+      Number.parseFloat(window.getComputedStyle(textarea).paddingTop) || 14
+    const positionLigne =
+      textareaRect.top +
+      paddingTop +
+      (lignesAvantCurseur - 1) * hauteurLigne
+
+    const visualViewport = window.visualViewport
+    const viewportTop = visualViewport?.offsetTop ?? 0
+    const viewportHeight = visualViewport?.height ?? window.innerHeight
+    const zoneVisibleHaut = viewportTop + 12
+    const barreNavigation =
+      document.querySelector('.barre-navigation')?.getBoundingClientRect()
+    const zoneVisibleBas =
+      Math.min(viewportTop + viewportHeight, barreNavigation?.top ?? viewportTop + viewportHeight) - 12
+
+    const pageCalendrier = textarea.closest('.page-calendrier')
+    if (!pageCalendrier) return
+
+    if (positionLigne < zoneVisibleHaut) {
+      pageCalendrier.scrollBy({
+        top: positionLigne - zoneVisibleHaut,
+        behavior: 'smooth',
+      })
+    } else if (positionLigne + hauteurLigne > zoneVisibleBas) {
+      pageCalendrier.scrollBy({
+        top: positionLigne + hauteurLigne - zoneVisibleBas,
+        behavior: 'smooth',
+      })
+    }
+  }
+
+  useLayoutEffect(() => {
+    ajusterHauteurNote(noteRef.current)
+  }, [noteSelectionnee, jourSelectionne, exercicesPlanifies])
+
   useEffect(() => {
-    const zoneNote = noteRef.current
-    if (!zoneNote) return
-
-    zoneNote.style.height = '150px'
-    zoneNote.style.height = `${Math.max(150, zoneNote.scrollHeight)}px`
-  }, [noteSelectionnee, jourSelectionne])
-
-  const modifierNote = (valeur) => {
-    const zoneNote = noteRef.current
-    if (zoneNote) {
-      zoneNote.style.height = '150px'
-      zoneNote.style.height = `${Math.max(150, zoneNote.scrollHeight)}px`
+    const repositionnerLigneActive = () => {
+      if (document.activeElement === noteRef.current) {
+        window.requestAnimationFrame(() =>
+          rendreLigneActiveVisible(noteRef.current),
+        )
+      }
     }
 
+    window.visualViewport?.addEventListener('resize', repositionnerLigneActive)
+    window.visualViewport?.addEventListener('scroll', repositionnerLigneActive)
+    window.addEventListener('resize', repositionnerLigneActive)
+
+    return () => {
+      window.visualViewport?.removeEventListener('resize', repositionnerLigneActive)
+      window.visualViewport?.removeEventListener('scroll', repositionnerLigneActive)
+      window.removeEventListener('resize', repositionnerLigneActive)
+    }
+  }, [])
+
+  const modifierNote = (valeur) => {
     setNotes((notesActuelles) => ({
       ...notesActuelles,
       [cleDate(jourSelectionne)]: valeur,
@@ -192,26 +254,28 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
         })}
       </div>
 
-      {exercicesDuJour.length === 0 && (
-        <button
-          type="button"
-          className="calendrier__ajouter"
-          onClick={() => onAddExercise?.(jourSelectionne)}
-        >
-          <div className="calendrier__ajouter-icone">
-            <span>+</span>
-          </div>
-
-          <div className="calendrier__ajouter-infos">
-            <h3>Ajouter un exercice</h3>
-          </div>
-        </button>
-      )}
-
-
-
-      <div className="calendrier__fond">
+      <div
+        className={`calendrier__fond ${
+          noteSelectionnee.trim() ? '' : 'calendrier__fond--note-vide'
+        }`}
+      >
         <div className="calendrier__fond-contenu">
+          {exercicesDuJour.length === 0 && (
+            <button
+              type="button"
+              className="calendrier__ajouter"
+              onClick={() => onAddExercise?.(jourSelectionne)}
+            >
+              <div className="calendrier__ajouter-icone">
+                <span>+</span>
+              </div>
+
+              <div className="calendrier__ajouter-infos">
+                <h3>Ajouter un exercice</h3>
+              </div>
+            </button>
+          )}
+
           {exercicesDuJour.length > 0 && (
             <>
               <p className="calendrier__nombre-exercices">
@@ -232,9 +296,10 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
           {exercicesDuJour.length > 0 && (
             <div className="calendrier__exercices">
               {exercicesDuJour.map((exercice) => {
-                const Icone =
-                  exercice.icone ??
-                  iconesDisponibles[exercice.iconeNom]
+                const Icone = trouverIcone(
+                  exercice.icone,
+                  exercice.iconeNom,
+                )
 
                 return (
                   <div
@@ -261,7 +326,24 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
               aria-label="Note du jour"
               placeholder="Écris ta note..."
               value={noteSelectionnee}
-              onChange={(event) => modifierNote(event.target.value)}
+              onFocus={(event) =>
+                window.requestAnimationFrame(() =>
+                  rendreLigneActiveVisible(event.currentTarget),
+                )
+              }
+              onClick={(event) =>
+                rendreLigneActiveVisible(event.currentTarget)
+              }
+              onKeyUp={(event) =>
+                rendreLigneActiveVisible(event.currentTarget)
+              }
+              onChange={(event) => {
+                ajusterHauteurNote(event.currentTarget)
+                modifierNote(event.target.value)
+                window.requestAnimationFrame(() =>
+                  rendreLigneActiveVisible(event.currentTarget),
+                )
+              }}
             />
           </section>
         </div>

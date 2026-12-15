@@ -1,14 +1,92 @@
 // MOTS-CLÉS : démarrage, point d'entrée React, styles et service worker PWA.
 import { registerSW } from 'virtual:pwa-register'
-import { StrictMode } from 'react'
+import { Component, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './App.css'
 import App from './App.jsx'
 
-// Monte l'application Cavalog dans l'élément racine de index.html.
+function setStableAppHeight() {
+  if (document.activeElement?.matches('textarea, input')) return
+  document.documentElement.style.setProperty(
+    '--app-height',
+    `${window.innerHeight}px`,
+  )
+}
+
+setStableAppHeight()
+window.addEventListener('orientationchange', () => {
+  window.setTimeout(setStableAppHeight, 150)
+})
+
+class AppErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { hasError: false }
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error) {
+    console.error('Cavaluma a rencontre une erreur au demarrage.', error)
+  }
+
+  reinitialiserCavaluma() {
+    for (const key of [
+      'cavaluma-profils',
+      'cavaluma-mes-exercices',
+      'cavaluma-exercices-planifies',
+      'cavaluma-notes-calendrier',
+    ]) {
+      localStorage.removeItem(key)
+    }
+    window.location.reload()
+  }
+
+  render() {
+    if (!this.state.hasError) return this.props.children
+
+    return (
+      <main
+        style={{
+          minHeight: '100vh',
+          display: 'grid',
+          placeItems: 'center',
+          padding: '24px',
+          color: '#E9E3D5',
+          textAlign: 'center',
+        }}
+      >
+        <div>
+          <h1 style={{ marginBottom: '16px' }}>Cavaluma a besoin d’un redémarrage</h1>
+          <button
+            type="button"
+            onClick={() => this.reinitialiserCavaluma()}
+            style={{
+              border: 0,
+              borderRadius: '10px',
+              padding: '12px 16px',
+              background: '#E9E3D5',
+              color: '#666666',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Reparer les donnees locales
+          </button>
+        </div>
+      </main>
+    )
+  }
+}
+
+// Monte l'application Cavaluma dans l'élément racine de index.html.
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </StrictMode>,
 )
 
