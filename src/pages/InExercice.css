@@ -160,12 +160,20 @@
   background-color: #F0EBDD;
   color: #385B43;
   cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .exercice__choix-icone:hover,
 .exercice__choix-icone--actif {
   border-color: #385B43;
   background-color: #D8C6A8;
+}
+
+.exercice__choix-icone:hover {
+  transform: translateY(-2px);
 }
 
 .exercice__choix-icone:focus-visible {

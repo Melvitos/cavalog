@@ -1,8 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Play, Trash2, X } from 'lucide-react'
+import { Capacitor, registerPlugin } from '@capacitor/core'
+import { Pause, Play, Trash2, X } from 'lucide-react'
 import { convertHeicToJpeg, isHeicFile } from '../imageUtils'
-import { ajouterMedia, lireMedias, supprimerMedia } from '../mediaStorage'
+import { ajouterMedia, enregistrerVignetteMedia, lireMedias, supprimerMedia } from '../mediaStorage'
+
+const orientationMedias = registerPlugin('OrientationMedias')
+let changementOrientation = Promise.resolve()
+
+function reglerOrientation(visionneuseOuverte) {
+  if (Capacitor.getPlatform() !== 'android') return
+  changementOrientation = changementOrientation
+    .then(() => visionneuseOuverte ? orientationMedias.autoriserRotation() : orientationMedias.verrouillerPortrait())
+    .catch((error) => {
+      console.error('Impossible de modifier l’orientation', error)
+      window.alert(visionneuseOuverte
+        ? 'Impossible d’activer la rotation des médias.'
+        : 'Impossible de rétablir l’orientation portrait.')
+    })
+}
 
 function verifierImage(blob) {
   return new Promise((resolve, reject) => {
@@ -46,6 +62,135 @@ async function preparerMedia(fichier) {
   }
 }
 
+function extraireVignetteVideo(blob, signal) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob)
+    const video = document.createElement('video')
+    let termine = false
+    let captureEnCours = false
+    const timer = window.setTimeout(() => finir(new Error('Délai de génération de la vignette dépassé')), 15000)
+
+    function finir(error, vignette) {
+      if (termine) return
+      termine = true
+      window.clearTimeout(timer)
+      signal.removeEventListener('abort', annuler)
+      video.onloadedmetadata = null
+      video.onloadeddata = null
+      video.onseeked = null
+      video.onerror = null
+      video.removeAttribute('src')
+      video.load()
+      URL.revokeObjectURL(url)
+      if (error) reject(error)
+      else resolve(vignette)
+    }
+
+    function annuler() {
+      finir(new DOMException('Génération annulée', 'AbortError'))
+    }
+
+    function capturer() {
+      if (termine || captureEnCours || video.seeking || video.readyState < 2) return
+      const { videoWidth, videoHeight } = video
+      if (!videoWidth || !videoHeight) {
+        finir(new Error('Dimensions de la vidéo indisponibles'))
+        return
+      }
+      const ratio = Math.min(1, 320 / Math.max(videoWidth, videoHeight))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(videoWidth * ratio))
+      canvas.height = Math.max(1, Math.round(videoHeight * ratio))
+      const contexte = canvas.getContext('2d')
+      if (!contexte) {
+        finir(new Error('Canvas indisponible'))
+        return
+      }
+      try {
+        captureEnCours = true
+        contexte.drawImage(video, 0, 0, canvas.width, canvas.height)
+        canvas.toBlob((vignette) => {
+          if (vignette) finir(null, vignette)
+          else finir(new Error('Impossible de créer la vignette'))
+        }, 'image/jpeg', 0.8)
+      } catch (error) {
+        finir(error)
+      }
+    }
+
+    video.muted = true
+    video.playsInline = true
+    video.preload = 'auto'
+    video.onloadedmetadata = () => {
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        try {
+          video.currentTime = Math.min(1, video.duration / 2)
+        } catch (error) {
+          finir(error)
+        }
+      }
+    }
+    video.onloadeddata = capturer
+    video.onseeked = capturer
+    video.onerror = () => finir(new Error('Vidéo illisible pour la vignette'))
+    if (signal.aborted) {
+      annuler()
+      return
+    }
+    signal.addEventListener('abort', annuler, { once: true })
+    video.src = url
+    video.load()
+  })
+}
+
+function ApercuVideo({ media }) {
+  const [apercu, setApercu] = useState({ url: '', erreur: false })
+
+  useEffect(() => {
+    const controleur = new AbortController()
+    let url = ''
+
+    async function chargerVignette() {
+      try {
+        const vignette = media.vignette || await extraireVignetteVideo(media.blob, controleur.signal)
+        if (controleur.signal.aborted) return
+        url = URL.createObjectURL(vignette)
+        setApercu({ url, erreur: false })
+        if (!media.vignette) {
+          try {
+            await enregistrerVignetteMedia(media.id, vignette)
+          } catch (error) {
+            console.error('Impossible de sauvegarder la vignette vidéo', error)
+          }
+        }
+      } catch (error) {
+        if (controleur.signal.aborted) return
+        console.error('Impossible de créer la vignette vidéo', error)
+        setApercu({ url: '', erreur: true })
+      }
+    }
+
+    chargerVignette()
+    return () => {
+      controleur.abort()
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [media.id, media.blob, media.vignette])
+
+  if (apercu.erreur) {
+    return <span className="calendrier__media-erreur">Aperçu vidéo indisponible</span>
+  }
+  if (!apercu.url) {
+    return <span className="calendrier__media-erreur">Préparation de l’aperçu…</span>
+  }
+  return (
+    <>
+      <img src={apercu.url} alt="" draggable="false" onError={() => setApercu({ url: '', erreur: true })} />
+      <Play className="calendrier__media-lecture" aria-hidden="true" />
+    </>
+  )
+}
+
 function VignetteMedia({ media, onOuvrir, onSupprimer }) {
   const gesteRef = useRef(null)
   const ignorerClicRef = useRef(false)
@@ -84,23 +229,97 @@ function VignetteMedia({ media, onOuvrir, onSupprimer }) {
       onPointerCancel={annulerAppui}
       onPointerLeave={annulerAppui}
       onContextMenu={(event) => event.preventDefault()}
-      onClick={() => {
+      onClick={(event) => {
         if (ignorerClicRef.current) {
           ignorerClicRef.current = false
           return
         }
-        onOuvrir(media)
+        onOuvrir(media, event.currentTarget)
       }}
     >
       {illisible ? (
         <span className="calendrier__media-erreur">Aperçu indisponible</span>
       ) : media.type === 'video' ? (
-        <video src={media.url} preload="metadata" muted playsInline onError={() => setIllisible(true)} />
+        <ApercuVideo key={media.url} media={media} />
       ) : (
         <img src={media.url} alt="" draggable="false" onError={() => setIllisible(true)} />
       )}
-      {media.type === 'video' && !illisible && <Play className="calendrier__media-lecture" aria-hidden="true" />}
     </button>
+  )
+}
+
+function formaterTemps(secondes) {
+  const temps = Number.isFinite(secondes) ? Math.floor(secondes) : 0
+  const heures = Math.floor(temps / 3600)
+  const minutes = Math.floor((temps % 3600) / 60)
+  const secondesRestantes = String(temps % 60).padStart(2, '0')
+  return heures ? `${heures}:${String(minutes).padStart(2, '0')}:${secondesRestantes}` : `${minutes}:${secondesRestantes}`
+}
+
+function LecteurVideo({ media, actif, videoRef, onLoadedMetadata, onError, onErreurLecture }) {
+  const videoLocaleRef = useRef(null)
+  const [lecture, setLecture] = useState(false)
+  const [temps, setTemps] = useState(0)
+  const [duree, setDuree] = useState(0)
+
+  async function basculerLecture() {
+    const video = videoLocaleRef.current
+    if (video.paused) {
+      try {
+        await video.play()
+      } catch (error) {
+        console.error('Impossible de lire la vidéo', error)
+        if (videoRef.current === video) onErreurLecture()
+      }
+    } else {
+      video.pause()
+    }
+  }
+
+  return (
+    <div className="calendrier__lecteur">
+      <video
+        ref={(element) => {
+          videoLocaleRef.current = element
+          if (actif) videoRef.current = element
+        }}
+        src={media.url}
+        playsInline
+        preload="metadata"
+        onPlay={() => setLecture(true)}
+        onPause={() => setLecture(false)}
+        onTimeUpdate={(event) => setTemps(event.currentTarget.currentTime)}
+        onLoadedMetadata={(event) => {
+          setDuree(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)
+          onLoadedMetadata()
+        }}
+        onError={onError}
+      />
+      {actif && (
+        <div className="calendrier__lecteur-commandes">
+          <button type="button" onClick={basculerLecture} aria-label={lecture ? 'Mettre en pause' : 'Lire la vidéo'}>
+            {lecture ? <Pause size={20} /> : <Play size={20} />}
+          </button>
+          <span aria-hidden="true">{formaterTemps(temps)}</span>
+          <input
+            type="range"
+            min="0"
+            max={duree}
+            step="0.1"
+            value={Math.min(temps, duree)}
+            disabled={!duree}
+            aria-label="Position de lecture"
+            aria-valuetext={`${formaterTemps(temps)} sur ${formaterTemps(duree)}`}
+            onChange={(event) => {
+              const position = Number(event.target.value)
+              videoLocaleRef.current.currentTime = position
+              setTemps(position)
+            }}
+          />
+          <span aria-hidden="true">{formaterTemps(duree)}</span>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -109,11 +328,58 @@ function MediasCalendrier({ profileId, date }) {
   const [chargement, setChargement] = useState(true)
   const [importEnCours, setImportEnCours] = useState(false)
   const [erreur, setErreur] = useState('')
+  const [videosIllisibles, setVideosIllisibles] = useState([])
   const [mediaOuvertId, setMediaOuvertId] = useState(null)
-  const mediaOuvert = medias.find((media) => media.id === mediaOuvertId)
+  const [decalage, setDecalage] = useState(0)
+  const [glissementActif, setGlissementActif] = useState(false)
+  const indexMediaOuvert = medias.findIndex((media) => media.id === mediaOuvertId)
+  const mediaOuvert = medias[indexMediaOuvert]
   const urlsRef = useRef(new Set())
   const monteRef = useRef(false)
   const fermerRef = useRef(null)
+  const visionneuseRef = useRef(null)
+  const vignetteOuverteRef = useRef(null)
+  const balayageRef = useRef(null)
+  const videoRef = useRef(null)
+  const visionneuseOuverte = Boolean(mediaOuvert)
+
+  useLayoutEffect(() => {
+    const vignette = vignetteOuverteRef.current
+    const visionneuse = visionneuseRef.current
+    if (!visionneuseOuverte || !vignette || !visionneuse) return
+    vignetteOuverteRef.current = null
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !visionneuse.animate) return
+
+    const slide = visionneuse.querySelector('.calendrier__media-slide[aria-hidden="false"]')
+    if (!slide) return
+    const destination = slide.getBoundingClientRect()
+    if (!destination.width || !destination.height || !vignette.width || !vignette.height) return
+
+    const ratio = vignette.ratio || destination.width / destination.height
+    const largeur = Math.min(destination.width, destination.height * ratio)
+    const hauteur = largeur / ratio
+    const echelle = Math.min(vignette.width / largeur, vignette.height / hauteur, 1)
+    const x = vignette.left + vignette.width / 2 - (destination.left + destination.width / 2)
+    const y = vignette.top + vignette.height / 2 - (destination.top + destination.height / 2)
+    const options = { duration: 350, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }
+    const animations = [
+      visionneuse.animate(
+        [{ backgroundColor: 'rgba(0, 0, 0, 0)' }, { backgroundColor: getComputedStyle(visionneuse).backgroundColor }],
+        options,
+      ),
+      slide.animate(
+        [
+          { transform: `translate(${x}px, ${y}px) scale(${echelle})`, backgroundColor: 'rgba(0, 0, 0, 0)' },
+          { transform: 'translate(0, 0) scale(1)', backgroundColor: getComputedStyle(slide).backgroundColor },
+        ],
+        options,
+      ),
+      ...Array.from(visionneuse.querySelectorAll(
+        '.calendrier__media-actions, .calendrier__media-compteur, .calendrier__lecteur-commandes, .calendrier__media-dialogue-erreur',
+      ), (element) => element.animate([{ opacity: 0 }, { opacity: 1 }], options)),
+    ]
+    return () => animations.forEach((animation) => animation.cancel())
+  }, [mediaOuvertId, visionneuseOuverte])
 
   useEffect(() => {
     let actif = true
@@ -163,7 +429,9 @@ function MediasCalendrier({ profileId, date }) {
   }, [profileId, date])
 
   useEffect(() => {
-    if (!mediaOuvertId) return
+    if (!visionneuseOuverte) return
+    document.documentElement.classList.add('calendrier-visionneuse-ouverte')
+    reglerOrientation(true)
     const elementPrecedent = document.activeElement
     fermerRef.current?.focus()
     const fermer = (event) => {
@@ -172,9 +440,59 @@ function MediasCalendrier({ profileId, date }) {
     document.addEventListener('keydown', fermer)
     return () => {
       document.removeEventListener('keydown', fermer)
+      document.documentElement.classList.remove('calendrier-visionneuse-ouverte')
+      reglerOrientation(false)
       elementPrecedent?.focus()
     }
-  }, [mediaOuvertId])
+  }, [visionneuseOuverte])
+
+  function naviguerMedia(direction) {
+    const suivant = medias[indexMediaOuvert + direction]
+    if (!suivant) return
+    if (videoRef.current) {
+      if (videoRef.current.parentElement.contains(document.activeElement)) {
+        fermerRef.current?.focus()
+      }
+      videoRef.current.pause()
+      videoRef.current.currentTime = 0
+    }
+    setErreur(videosIllisibles.includes(suivant.id) ? 'Cette vidéo ne peut pas être lue sur cet appareil.' : '')
+    setMediaOuvertId(suivant.id)
+  }
+
+  function commencerBalayage(x, y, cible) {
+    if (cible.closest('.calendrier__lecteur-commandes')) return
+    balayageRef.current = { x, y, horizontal: false }
+  }
+
+  function deplacerBalayage(x, y) {
+    const geste = balayageRef.current
+    if (!geste) return
+    const deltaX = x - geste.x
+    const deltaY = y - geste.y
+    if (!geste.horizontal) {
+      if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 8) return
+      if (Math.abs(deltaY) >= Math.abs(deltaX)) {
+        balayageRef.current = null
+        return
+      }
+      geste.horizontal = true
+      setGlissementActif(true)
+    }
+    const limite = (deltaX > 0 && indexMediaOuvert === 0) ||
+      (deltaX < 0 && indexMediaOuvert === medias.length - 1)
+    setDecalage(limite ? deltaX / 4 : deltaX)
+  }
+
+  function terminerBalayage(x, annule = false) {
+    const geste = balayageRef.current
+    balayageRef.current = null
+    if (geste?.horizontal && !annule && Math.abs(x - geste.x) >= 50) {
+      naviguerMedia(x < geste.x ? 1 : -1)
+    }
+    setGlissementActif(false)
+    setDecalage(0)
+  }
 
   function signalerModification() {
     window.dispatchEvent(new CustomEvent('cavaluma-medias-modifies', {
@@ -254,17 +572,28 @@ function MediasCalendrier({ profileId, date }) {
           />
         </label>
       </div>
-      <p className="calendrier__medias-aide">
-        Stockés sur cet appareil. Maintiens un média appuyé pour le retirer.
-      </p>
       {erreur && <p className="calendrier__medias-erreur" role="alert">{erreur}</p>}
       <div className="calendrier__medias-grille">
         {medias.map((media) => (
           <VignetteMedia
             key={media.id}
             media={media}
-            onOuvrir={(element) => {
+            onOuvrir={(element, bouton) => {
+              const rectangle = bouton.getBoundingClientRect()
+              const apercu = bouton.querySelector('img, video')
+              const largeur = apercu?.naturalWidth || apercu?.videoWidth
+              const hauteur = apercu?.naturalHeight || apercu?.videoHeight
+              vignetteOuverteRef.current = {
+                left: rectangle.left,
+                top: rectangle.top,
+                width: rectangle.width,
+                height: rectangle.height,
+                ratio: largeur && hauteur ? largeur / hauteur : null,
+              }
               setErreur('')
+              balayageRef.current = null
+              setGlissementActif(false)
+              setDecalage(0)
               setMediaOuvertId(element.id)
             }}
             onSupprimer={retirer}
@@ -274,12 +603,18 @@ function MediasCalendrier({ profileId, date }) {
       {mediaOuvert && createPortal(
         <div
           className="calendrier__media-fond"
+          ref={visionneuseRef}
           role="dialog"
           aria-modal="true"
           aria-label={mediaOuvert.nom}
           onKeyDown={(event) => {
+            if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && event.target.tagName !== 'INPUT') {
+              event.preventDefault()
+              naviguerMedia(event.key === 'ArrowLeft' ? -1 : 1)
+              return
+            }
             if (event.key !== 'Tab') return
-            const elements = Array.from(event.currentTarget.querySelectorAll('button, video[controls]'))
+            const elements = Array.from(event.currentTarget.querySelectorAll('button, input:not([disabled])'))
             const premier = elements[0]
             const dernier = elements[elements.length - 1]
             if (event.shiftKey && document.activeElement === premier) {
@@ -292,18 +627,87 @@ function MediasCalendrier({ profileId, date }) {
           }}
         >
           <div className="calendrier__media-actions">
-            <button type="button" onClick={() => retirer(mediaOuvert)} aria-label="Retirer ce média">
+            <button type="button" className="calendrier__media-supprimer" onClick={() => retirer(mediaOuvert)} aria-label="Retirer ce média">
               <Trash2 size={22} />
             </button>
             <button ref={fermerRef} type="button" onClick={() => setMediaOuvertId(null)} aria-label="Fermer">
               <X size={25} />
             </button>
           </div>
-          {mediaOuvert.type === 'video' ? (
-            <video src={mediaOuvert.url} controls playsInline tabIndex={0} onError={() => setErreur('Cette vidéo ne peut pas être lue sur cet appareil.')} />
-          ) : (
-            <img src={mediaOuvert.url} alt={mediaOuvert.nom} />
+          {medias.length > 1 && (
+            <p className="calendrier__media-compteur" aria-live="polite">
+              {indexMediaOuvert + 1} / {medias.length}
+            </p>
           )}
+          <div
+            className="calendrier__media-fenetre"
+            onTouchStart={(event) => {
+              if (event.touches.length !== 1) {
+                terminerBalayage(0, true)
+                return
+              }
+              const toucher = event.touches[0]
+              commencerBalayage(toucher.clientX, toucher.clientY, event.target)
+            }}
+            onTouchMove={(event) => {
+              if (event.touches.length !== 1) {
+                terminerBalayage(0, true)
+                return
+              }
+              deplacerBalayage(event.touches[0].clientX, event.touches[0].clientY)
+            }}
+            onTouchEnd={(event) => terminerBalayage(event.changedTouches[0].clientX)}
+            onTouchCancel={() => terminerBalayage(0, true)}
+            onPointerDown={(event) => {
+              if (event.pointerType === 'mouse' && event.button === 0) {
+                commencerBalayage(event.clientX, event.clientY, event.target)
+              }
+            }}
+            onPointerMove={(event) => {
+              if (event.pointerType !== 'mouse' || !balayageRef.current) return
+              deplacerBalayage(event.clientX, event.clientY)
+              if (balayageRef.current?.horizontal) event.currentTarget.setPointerCapture(event.pointerId)
+            }}
+            onPointerUp={(event) => {
+              if (event.pointerType === 'mouse') terminerBalayage(event.clientX)
+            }}
+            onPointerCancel={(event) => {
+              if (event.pointerType === 'mouse') terminerBalayage(0, true)
+            }}
+          >
+            <div
+              className={`calendrier__media-piste${glissementActif ? ' calendrier__media-piste--glissement' : ''}`}
+              style={{ transform: `translate3d(calc(-${indexMediaOuvert * 100}% + ${decalage}px), 0, 0)` }}
+            >
+              {medias.map((media, index) => {
+                const actif = index === indexMediaOuvert
+                return (
+                  <div className="calendrier__media-slide" key={media.id} aria-hidden={!actif}>
+                    {Math.abs(index - indexMediaOuvert) <= 1 && (media.type === 'video' ? (
+                      <LecteurVideo
+                        media={media}
+                        actif={actif}
+                        videoRef={videoRef}
+                        onLoadedMetadata={() => {
+                          setVideosIllisibles((ids) => ids.filter((id) => id !== media.id))
+                          if (actif) {
+                            setErreur((message) => message === 'Cette vidéo ne peut pas être lue sur cet appareil.' ? '' : message)
+                          }
+                        }}
+                        onError={() => {
+                          setVideosIllisibles((ids) => ids.includes(media.id) ? ids : [...ids, media.id])
+                          if (actif) setErreur('Cette vidéo ne peut pas être lue sur cet appareil.')
+                        }}
+                        onErreurLecture={(message = 'Cette vidéo ne peut pas être lue sur cet appareil.') => setErreur(message)}
+                      />
+                    ) : (
+                      <img src={media.url} alt={media.nom} draggable="false" />
+                    ))}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
           {erreur && <p className="calendrier__media-dialogue-erreur" role="alert">{erreur}</p>}
         </div>,
         document.body,

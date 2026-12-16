@@ -53,6 +53,17 @@ export function ajouterMedia(media) {
   })
 }
 
+export function enregistrerVignetteMedia(id, vignette) {
+  return transactionMedias('readwrite', (store) => {
+    const request = store.get(id)
+    request.onsuccess = () => {
+      if (request.result) {
+        store.put({ ...request.result, vignette })
+      }
+    }
+  })
+}
+
 export function supprimerMedia(id) {
   return transactionMedias('readwrite', (store) => store.delete(id))
 }

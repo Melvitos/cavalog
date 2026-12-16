@@ -18,14 +18,40 @@ body,
 
 :root {
   --editing-transition-duration: 200ms;
-  --profile-delete-delay: 0ms;
   --profile-delete-duration: 200ms;
   --profile-dialog-animation-duration: 300ms;
+  --smooth-duration: 220ms;
+  --smooth-easing: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body {
   background-color: #82947A;
   font-family: Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, h5, h6,
+button,
+label,
+.profile-name:not(.profile-name-input),
+.profil-actif__nom,
+.profil-actif__race,
+.exercice-card__infos,
+.exercice__entete-champs > p,
+.exercice__choix-icones > p,
+.calendrier__nombre-exercices,
+.calendrier__media-compteur,
+.calendrier__lecteur-commandes {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 h1 {
@@ -58,7 +84,7 @@ h1 {
   justify-content: center;
   padding: 0;
   transition:
-    opacity 200ms ease,
+    opacity 200ms ease var(--editing-transition-duration),
     visibility 0s linear,
     scale 120ms ease;
 }
@@ -104,15 +130,31 @@ h1 {
   max-width: var(--profile-size);
 }
 
+.profile-delete-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -4px;
+  transition: grid-template-rows var(--editing-transition-duration) ease-out;
+}
+
+.profile-delete-slot.is-visible {
+  grid-template-rows: 1fr;
+  transition-delay: var(--editing-transition-duration);
+}
+
+.profile-delete-slot__content {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .profile-delete-button {
-  position: absolute;
-  left: 50%;
-  top: calc(var(--profile-size) + 120px);
-  z-index: 22;
-  transform: translateX(-50%);
+  margin-top: 12px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--editing-transition-duration) ease-out;
+  transform: translateY(-8px);
+  transition:
+    opacity var(--profile-delete-duration) ease-out,
+    transform var(--profile-delete-duration) ease-out;
   width: auto;
   min-height: 42px;
   display: flex;
@@ -134,21 +176,8 @@ h1 {
 .profile-delete-button.is-visible {
   opacity: 1;
   pointer-events: auto;
-  animation:
-    profile-delete-appear
-    var(--profile-delete-duration)
-    ease-out
-    var(--profile-delete-delay)
-    both;
-}
-
-@keyframes profile-delete-appear {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  transform: translateY(0);
+  transition-delay: var(--editing-transition-duration);
 }
 
 .profile-delete-button:focus-visible {
@@ -242,7 +271,7 @@ h1 {
   width: var(--profile-size);
   scroll-snap-align: center;
   transform: scale(var(--profile-scale, 1));
-  transition: none;
+  transition: transform var(--smooth-duration) var(--smooth-easing);
 }
 
 .profile-item + .profile-item {
@@ -264,6 +293,21 @@ h1 {
   cursor: pointer;
   position: relative;
   overflow: hidden;
+  transition:
+    border-color var(--smooth-duration) var(--smooth-easing),
+    box-shadow var(--smooth-duration) var(--smooth-easing),
+    scale 120ms ease;
+}
+
+.profile-card img {
+  transition:
+    transform var(--smooth-duration) var(--smooth-easing),
+    filter var(--smooth-duration) var(--smooth-easing);
+}
+
+.profile-card:hover img {
+  transform: scale(1.025);
+  filter: brightness(1.03);
 }
 
 .profile-edit-overlay {
@@ -308,12 +352,24 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bouton-ajout,
+  .bouton-ajout.is-hidden,
   .titre__label,
-  .profile-delete-button {
+  .profile-delete-slot,
+  .profile-delete-button,
+  .profile-item,
+  .profile-card,
+  .profile-card img,
+  .bouton-navigation .icone-navigation {
     transition: none;
   }
 
-  .profile-delete-button.is-visible {
+  .profile-card:hover img,
+  .bouton-navigation.active .icone-navigation {
+    transform: none;
+  }
+
+  .transition-pages {
     animation: none;
   }
 }
@@ -570,6 +626,47 @@ h1 {
 .profile-dialog__button--continue {
   background: #52664C;
   color: #E9E3D5;
+}
+
+.profile-crop {
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+.profile-crop p {
+  text-align: center;
+}
+
+.profile-crop__preview {
+  position: relative;
+  width: min(100%, 300px, calc(100dvh - 360px));
+  min-width: 120px;
+  aspect-ratio: 1;
+  align-self: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #52664C;
+  touch-action: none;
+  cursor: grab;
+}
+
+.profile-crop__preview:focus-visible {
+  outline: 3px solid #52664C;
+  outline-offset: 3px;
+}
+
+.profile-crop__preview img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.profile-dialog .profile-crop__zoom {
+  padding: 0;
+  border: 0;
+  accent-color: #52664C;
 }
 
 /* MOTS-CLÉS : mise en page principale et bouton de modification. */
@@ -860,7 +957,13 @@ main {
 
 /* MOTS-CLÉS : interaction et animation des boutons. */
 button {
-  transition: scale 120ms ease;
+  transition:
+    scale 120ms ease,
+    opacity var(--smooth-duration) var(--smooth-easing),
+    background-color var(--smooth-duration) var(--smooth-easing),
+    border-color var(--smooth-duration) var(--smooth-easing),
+    color var(--smooth-duration) var(--smooth-easing),
+    transform var(--smooth-duration) var(--smooth-easing);
 }
 
 button:active { scale: 0.93;
@@ -873,6 +976,16 @@ button:active { scale: 0.93;
   overflow: hidden;
   overflow-anchor: none;
   isolation: isolate;
+  animation: apparition-app 300ms var(--smooth-easing) both;
+}
+
+@keyframes apparition-app {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .page-accueil {
@@ -996,6 +1109,20 @@ main.page-accueil {
 
   /* conserve les proportions du SVG */
   object-fit: contain;
+}
+
+.bouton-navigation .icone-navigation {
+  opacity: 0.72;
+  transform: scale(0.92);
+  transition:
+    opacity var(--smooth-duration) var(--smooth-easing),
+    transform var(--smooth-duration) var(--smooth-easing),
+    background-color var(--smooth-duration) var(--smooth-easing);
+}
+
+.bouton-navigation.active .icone-navigation {
+  opacity: 1;
+  transform: scale(1.08);
 }
 
 .indicateur-navigation {
@@ -1169,4 +1296,34 @@ main.page-accueil {
 
 .barre-navigation {
   --taille-icone-navigation: 38px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+
+  button,
+  .accueil-activite__bouton,
+  .accueil-seances__bouton,
+  .exercice-card,
+  .exercice-card__icone,
+  .exercice__choix-icone,
+  .barre-semaine__aujourdhui,
+  .barre-semaine__fleche,
+  .bouton-retour-fiche {
+    transition: none !important;
+  }
+
+  .accueil-activite__bouton:hover,
+  .accueil-seances__bouton:hover,
+  .exercice-card:hover .exercice-card__icone,
+  .exercice__choix-icone:hover,
+  .barre-semaine__aujourdhui:hover,
+  .barre-semaine__fleche:hover,
+  .bouton-retour-fiche:hover {
+    transform: none;
+  }
 }

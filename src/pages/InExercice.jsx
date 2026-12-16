@@ -7,7 +7,6 @@ import {
   Brain,
   Circle,
   CircleStop,
-  Clock,
   Compass,
   Expand,
   Footprints,
@@ -299,26 +298,6 @@ function InExercice({
               </select>
             ) : (
               <p>{exercice.difficulte || 'À compléter'}</p>
-            )}
-          </div>
-
-          <div className="exercice__information">
-            <div className="exercice__information-titre">
-              <Clock size={17} />
-              <h4>Durée</h4>
-            </div>
-            {modeCreation ? (
-              <input
-                type="text"
-                aria-label="Durée"
-                placeholder="Ex. : 20 minutes"
-                value={exercice.duree ?? ''}
-                onChange={(event) =>
-                  modifierChamp('duree', event.target.value)
-                }
-              />
-            ) : (
-              <p>{exercice.duree || 'À compléter'}</p>
             )}
           </div>
 

@@ -6,11 +6,133 @@ import Fiche from './Fiche'
 import InExercice from './InExercice'
 import { trouverIcone } from '../components/exerciseIcons'
 import { profileStorageKey } from '../storage'
+import SemaineJours from '../components/SemaineJours'
+import { getDebutSemaine, getJoursSemaine } from '../components/semaineUtils'
+import { dureeEnMinutes } from '../components/calculStatistiques'
+import Statistiques from '../components/Statistiques'
+import DureeSeance from '../components/DureeSeance'
 
 function createId() {
   return (
     globalThis.crypto?.randomUUID?.() ??
     `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  )
+}
+
+function ActiviteSemaine({ exercicesPlanifies, onOuvrirCalendrier }) {
+  const [aujourdhui, setAujourdhui] = useState(() => new Date())
+
+  useEffect(() => {
+    let timeout
+    const actualiser = () => {
+      const maintenant = new Date()
+      setAujourdhui(maintenant)
+      const demain = new Date(maintenant)
+      demain.setHours(24, 0, 0, 0)
+      window.clearTimeout(timeout)
+      timeout = window.setTimeout(actualiser, demain - maintenant)
+    }
+    actualiser()
+    window.addEventListener('focus', actualiser)
+    document.addEventListener('visibilitychange', actualiser)
+    return () => {
+      window.clearTimeout(timeout)
+      window.removeEventListener('focus', actualiser)
+      document.removeEventListener('visibilitychange', actualiser)
+    }
+  }, [])
+
+  const debut = getDebutSemaine(aujourdhui)
+  const jours = getJoursSemaine(debut, exercicesPlanifies)
+  const fin = jours[6].date
+  const formatDate = (date, avecAnnee) =>
+    new Intl.DateTimeFormat('fr-FR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      ...(avecAnnee ? { year: 'numeric' } : {}),
+    }).format(date)
+  const memeMois =
+    debut.getMonth() === fin.getMonth() && debut.getFullYear() === fin.getFullYear()
+  const dateDebut = memeMois
+    ? `lundi ${debut.getDate()}`
+    : formatDate(debut, debut.getFullYear() !== fin.getFullYear())
+  const dates = `Du ${dateDebut} au ${formatDate(fin, true)}`
+  const joursActifs = jours
+    .filter((jour) => jour.aDesExercices)
+    .map((jour) => `${jour.nom} ${jour.numero}`)
+    .join(', ')
+
+  return (
+    <section className="accueil-activite">
+      <button
+        type="button"
+        className="accueil-activite__bouton"
+        aria-label={`Activité de la semaine. ${dates}. ${joursActifs ? `Exercices : ${joursActifs}` : 'Aucun exercice cette semaine'}. Ouvrir le calendrier.`}
+        onClick={onOuvrirCalendrier}
+      >
+        <span className="accueil-activite__titre">Activité de la semaine</span>
+        <span className="accueil-activite__dates">{dates}</span>
+        <SemaineJours
+          jours={jours}
+          jourSelectionne={aujourdhui}
+          aujourdhui={aujourdhui}
+        />
+      </button>
+    </section>
+  )
+}
+
+function DernieresSeances({ exercicesPlanifies, mesExercices, onOuvrirCalendrier }) {
+  const seances = exercicesPlanifies.slice(-2).reverse()
+
+  return (
+    <section className="accueil-seances">
+      <button
+        type="button"
+        className="accueil-seances__bouton"
+        onClick={onOuvrirCalendrier}
+      >
+        <span className="accueil-seances__titre">Dernières séances</span>
+        {seances.length === 0 ? (
+          <span className="accueil-seances__vide">Aucun exercice ajouté pour le moment.</span>
+        ) : (
+          <span className="accueil-seances__liste">
+            {seances.map((seance, index) => {
+              const exercice =
+                mesExercices.find((personnel) => personnel.id === seance.id) ?? seance
+              const Icone = trouverIcone(exercice.icone, exercice.iconeNom)
+              const duree = dureeEnMinutes(seance)
+              const date = seance.date ? new Date(seance.date) : new Date(NaN)
+              const dateFormatee = Number.isNaN(date.getTime())
+                ? 'Date indisponible'
+                : new Intl.DateTimeFormat('fr-FR', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  }).format(date)
+
+              return (
+                <span className="accueil-seances__seance" key={exercicesPlanifies.length - 1 - index}>
+                  <span className="accueil-seances__icone" aria-hidden="true">
+                    {Icone && <Icone size={32} />}
+                  </span>
+                  <span className="accueil-seances__contenu">
+                    <span className="accueil-seances__nom">{exercice.titre}</span>
+                    <span className="accueil-seances__infos">
+                      {exercice.categorie || 'Catégorie à compléter'} | {dateFormatee}
+                    </span>
+                    <span className="accueil-seances__infos">
+                      {duree === null ? 'Durée à compléter' : `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(duree)} min`} | {exercice.difficulte || 'Difficulté à compléter'}
+                    </span>
+                  </span>
+                </span>
+              )
+            })}
+          </span>
+        )}
+      </button>
+    </section>
   )
 }
 
@@ -32,6 +154,7 @@ const [modeAjoutCalendrier, setModeAjoutCalendrier] = useState(false)
 const [afficherTitreAjoutCalendrier, setAfficherTitreAjoutCalendrier] =
   useState(false)
 const [dateAjoutCalendrier, setDateAjoutCalendrier] = useState(null)
+const [dureeEnCours, setDureeEnCours] = useState(null)
   const [mesExercices, setMesExercices] = useState(() => {
   try {
   const cleProfil = profileStorageKey(selectedProfile?.id, 'mes-exercices')
@@ -243,21 +366,37 @@ function naviguerDepuisBarre(onglet) {
     setDateAjoutCalendrier(null)
   }
 
-  if (onglet === 'calendrier') {
-    window.requestAnimationFrame(() => {
-      const pageCalendrier = document.querySelector('.page-calendrier')
-      pageCalendrier?.scrollTo({ top: 0, behavior: 'smooth' })
-    })
+  const selecteursPages = {
+    'page-accueil': '.page-slide--accueil',
+    calendrier: '.page-calendrier',
+    exercices: '.page-exercices',
   }
+  window.requestAnimationFrame(() => {
+    const page = document.querySelector(selecteursPages[onglet])
+    const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    page?.scrollTo({ top: 0, behavior: mouvementReduit ? 'instant' : 'smooth' })
+  })
 
   setActiveTab(onglet)
 }
 
-function ajouterExerciceCalendrier(exercice) {
+function enregistrerDureeSeance(minutes) {
+  if (dureeEnCours.type === 'correction') {
+    setExercicesPlanifies((exercices) =>
+      exercices.map((exercice) =>
+        exercice === dureeEnCours.exercice ? { ...exercice, dureeMinutes: minutes } : exercice,
+      ),
+    )
+    setDureeEnCours(null)
+    return
+  }
+
+  const exercice = dureeEnCours.exercice
   const nouvelExercice = {
     ...exercice,
   id: exercice.id ?? createId(),
     date: dateAjoutCalendrier,
+    dureeMinutes: minutes,
   }
 
   setExercicesPlanifies((anciensExercices) => [
@@ -267,6 +406,7 @@ function ajouterExerciceCalendrier(exercice) {
 
   setModeAjoutCalendrier(false)
   setDateAjoutCalendrier(null)
+  setDureeEnCours(null)
   setActiveTab('calendrier')
   titreAjoutTimeoutRef.current = window.setTimeout(() => {
     setAfficherTitreAjoutCalendrier(false)
@@ -413,7 +553,7 @@ function supprimerExercice() {
               style={{ transform: `translateX(-${decalage}%)` }}
             >
               {/* Page accueil */}
-              <section className="page-slide">
+              <section className="page-slide page-slide--accueil">
                 {selectedProfile && (
                   <div className="profil-actif">
                     <div className="profil-actif__image">
@@ -454,6 +594,25 @@ function supprimerExercice() {
                     </button>
                   </div>
                 )}
+                {selectedProfile && (
+                  <ActiviteSemaine
+                    exercicesPlanifies={exercicesPlanifies}
+                    onOuvrirCalendrier={() => naviguerDepuisBarre('calendrier')}
+                  />
+                )}
+                {selectedProfile && (
+                  <DernieresSeances
+                    exercicesPlanifies={exercicesPlanifies}
+                    mesExercices={mesExercices}
+                    onOuvrirCalendrier={() => naviguerDepuisBarre('calendrier')}
+                  />
+                )}
+                {selectedProfile && (
+                  <Statistiques
+                    seances={exercicesPlanifies}
+                    onCompleterDuree={(exercice) => setDureeEnCours({ type: 'correction', exercice })}
+                  />
+                )}
               </section>
 
               {/* Page calendrier */}
@@ -476,7 +635,7 @@ function supprimerExercice() {
   modeAjoutCalendrier={
     modeAjoutCalendrier || afficherTitreAjoutCalendrier
   }
-  onAjouterCalendrier={ajouterExerciceCalendrier}
+  onAjouterCalendrier={(exercice) => setDureeEnCours({ type: 'ajout', exercice })}
 />
             </div>
           </div>
@@ -541,6 +700,13 @@ function supprimerExercice() {
           onDelete={supprimerExercice}
         />
       </div>
+      {dureeEnCours && (
+        <DureeSeance
+          titre={dureeEnCours.exercice.titre}
+          onAnnuler={() => setDureeEnCours(null)}
+          onValider={enregistrerDureeSeance}
+        />
+      )}
     </>
   )
 }

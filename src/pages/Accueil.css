@@ -27,6 +27,437 @@
   --position-fond-page: 50%;
 }
 
+.page-slide--accueil {
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 160px 16px 120px;
+}
+
+.page-slide--accueil::-webkit-scrollbar {
+  display: none;
+}
+
+.accueil-activite__bouton,
+.accueil-seances__bouton {
+  display: block;
+  width: 100%;
+  padding: 18px 12px 1px;
+  border: 0;
+  border-radius: 20px;
+  background: #E9E3D5;
+  color: #344653;
+  font-family: 'Nunito', sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease;
+}
+
+.accueil-activite__bouton:hover,
+.accueil-seances__bouton:hover {
+  background-color: #F1ECDD;
+  transform: translateY(-2px);
+}
+
+.accueil-activite__bouton:active,
+.accueil-seances__bouton:active {
+  scale: 0.98;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accueil-activite__bouton:active,
+  .accueil-seances__bouton:active {
+    scale: none;
+  }
+}
+
+.accueil-activite__bouton:focus-visible,
+.accueil-seances__bouton:focus-visible {
+  outline: 3px solid #344653;
+  outline-offset: 3px;
+}
+
+.accueil-activite__bouton > *,
+.accueil-seances__bouton > * {
+  pointer-events: none;
+}
+
+.accueil-activite__titre,
+.accueil-activite__dates {
+  display: block;
+}
+
+.accueil-activite__titre {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.accueil-activite__dates {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.accueil-activite .jours-semaine {
+  width: 100%;
+  margin: 12px auto 36px;
+}
+
+.accueil-activite .jour-semaine__nom,
+.accueil-activite .jour-semaine__numero {
+  color: #344653;
+}
+
+.accueil-activite .jour-semaine__fond::after,
+.accueil-activite .jours-semaine__selection {
+  background-color: #D8C6A8;
+}
+
+.accueil-activite .jour-semaine__fond--aujourdhui::before {
+  background-color: rgba(52, 70, 83, 0.12);
+}
+
+.accueil-activite .jour-semaine__activite {
+  border-color: #344653;
+  color: #E9E3D5;
+}
+
+.accueil-activite .jour-semaine__activite--complete {
+  background-color: #344653;
+}
+
+.accueil-seances {
+  margin-top: 16px;
+}
+
+.accueil-seances__bouton {
+  padding: 18px 16px;
+}
+
+.accueil-seances__titre,
+.accueil-seances__vide,
+.accueil-seances__liste,
+.accueil-seances__contenu,
+.accueil-seances__nom,
+.accueil-seances__infos {
+  display: block;
+}
+
+.accueil-seances__titre {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.accueil-seances__vide,
+.accueil-seances__infos {
+  font-size: 14px;
+}
+
+.accueil-seances__vide,
+.accueil-seances__liste {
+  margin-top: 12px;
+}
+
+.accueil-seances__seance {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.accueil-seances__icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 56px;
+  height: 56px;
+  border-radius: 12px;
+  background-color: #D8C6A8;
+}
+
+.accueil-seances__contenu {
+  min-width: 0;
+}
+
+.accueil-seances__seance + .accueil-seances__seance {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(52, 70, 83, 0.2);
+}
+
+.accueil-seances__nom {
+  font-size: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.accueil-seances__infos {
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+
+.accueil-stats {
+  margin-top: 16px;
+  padding: 18px 16px;
+  border-radius: 20px;
+  background: #E9E3D5;
+  color: #344653;
+  font-family: 'Nunito', sans-serif;
+}
+
+.accueil-stats h2 {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.accueil-stats h3 {
+  margin-top: 18px;
+  font-size: 16px;
+}
+
+.accueil-stats__periodes {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #D8C6A8;
+}
+
+.accueil-stats__selection {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 16px) / 3);
+  border-radius: 9px;
+  background: #E9E3D5;
+  pointer-events: none;
+  transition: transform 250ms ease;
+}
+
+.accueil-stats__periodes button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 7px 2px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.accueil-stats__periodes button:focus-visible,
+.accueil-stats__incomplet button:focus-visible {
+  outline: 2px solid #344653;
+  outline-offset: 2px;
+}
+
+.accueil-stats__dates {
+  margin-top: 3px;
+  font-size: 12px;
+}
+
+.accueil-stats__graphique {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  overflow: visible;
+}
+
+.accueil-stats__graphique text {
+  fill: #344653;
+  font-family: 'Nunito', sans-serif;
+  font-size: 9px;
+}
+
+.accueil-stats__grille {
+  stroke: #344653;
+  stroke-opacity: 0.15;
+  stroke-width: 1;
+}
+
+.accueil-stats__courbe {
+  fill: none;
+  stroke: #344653;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.accueil-stats__point {
+  fill: #344653;
+}
+
+.accueil-stats__graphique .accueil-stats__inconnu {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.accueil-stats__dates,
+.accueil-stats__graphique,
+.accueil-stats__indicateurs {
+  animation: accueil-stats-apparition 220ms ease both;
+}
+
+@keyframes accueil-stats-apparition {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accueil-stats__selection {
+    transition: none;
+  }
+
+  .accueil-stats__dates,
+  .accueil-stats__graphique,
+  .accueil-stats__indicateurs {
+    animation: none;
+  }
+}
+
+.accueil-stats__indicateurs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.accueil-stats__indicateurs div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 6px;
+  border-radius: 10px;
+  background: #D8C6A8;
+  text-align: center;
+}
+
+.accueil-stats__indicateurs strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.accueil-stats__indicateurs span {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.accueil-stats__incomplet,
+.accueil-stats__avertissement {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.accueil-stats__incomplet summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.accueil-stats__incomplet button {
+  display: block;
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.duree-seance {
+  position: fixed;
+  inset: 0;
+  width: min(360px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 20px;
+  background: #E9E3D5;
+  color: #344653;
+  font-family: 'Nunito', sans-serif;
+}
+
+.duree-seance::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.duree-seance form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.duree-seance h2 {
+  font-size: 20px;
+}
+
+.duree-seance label {
+  font-weight: 700;
+}
+
+.duree-seance__champs {
+  display: flex;
+  gap: 8px;
+}
+
+.duree-seance__champs input,
+.duree-seance__champs select {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #D8C6A8;
+  border-radius: 8px;
+  background: #fff;
+  color: #344653;
+  font: inherit;
+}
+
+.duree-seance__champs input {
+  flex: 1;
+  width: 0;
+}
+
+.duree-seance__erreur {
+  color: #7F5353;
+}
+
+.duree-seance__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.duree-seance__actions button {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #344653;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.duree-seance__actions button[type="submit"] {
+  background: #344653;
+  color: #E9E3D5;
+}
+
 .profil-actif__race {
   position: absolute;
   left: 133px;

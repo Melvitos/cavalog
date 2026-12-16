@@ -5,6 +5,7 @@ import { lireAvecMigration } from './storage'
 import { clearProfileData, migrateLegacyProfileData } from './storage'
 import { convertHeicToJpeg, isHeicFile } from './imageUtils'
 import { supprimerMediasProfil } from './mediaStorage'
+import RecadrageProfil from './components/RecadrageProfil'
 
 const MAX_PROFILE_NAME_LENGTH = 35
 
@@ -37,35 +38,16 @@ function createId() {
   )
 }
 
-// Réduit l'image et la transforme en texte (data URL) pour pouvoir la sauvegarder.
-function resizeImage(file, maxSize = 600) {
+function loadProfileImage(file) {
   return new Promise((resolve, reject) => {
-    const tempUrl = URL.createObjectURL(file)
-    const img = new Image()
-
-    img.onload = () => {
-      const ratio = Math.min(1, maxSize / Math.max(img.width, img.height))
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.round(img.width * ratio)
-      canvas.height = Math.round(img.height * ratio)
-      const context = canvas.getContext('2d')
-      if (!context) {
-        URL.revokeObjectURL(tempUrl)
-        reject(new Error('Canvas indisponible'))
-        return
-      }
-      context.drawImage(img, 0, 0, canvas.width, canvas.height)
-
-      URL.revokeObjectURL(tempUrl)
-      resolve(canvas.toDataURL('image/jpeg', 0.8))
-    }
-
-    img.onerror = () => {
-      URL.revokeObjectURL(tempUrl)
+    const url = URL.createObjectURL(file)
+    const element = new Image()
+    element.onload = () => resolve({ element, url })
+    element.onerror = () => {
+      URL.revokeObjectURL(url)
       reject(new Error('Image illisible'))
     }
-
-    img.src = tempUrl
+    element.src = url
   })
 }
 
@@ -139,6 +121,7 @@ function App() {
   const [isAddDialogClosing, setIsAddDialogClosing] = useState(false)
   const [newProfileName, setNewProfileName] = useState('')
   const [addProfileError, setAddProfileError] = useState('')
+  const [imageToCrop, setImageToCrop] = useState(null)
 
   const fileInputRef = useRef(null)
   const profileListRef = useRef(null)
@@ -157,6 +140,10 @@ function App() {
   })
   const suppressProfileClickRef = useRef(false)
   const profileSnapTimeoutRef = useRef(null)
+
+  useEffect(() => () => {
+    if (imageToCrop) URL.revokeObjectURL(imageToCrop.url)
+  }, [imageToCrop])
 
     // Sauvegarde les profils à chaque modification.
   useEffect(() => {
@@ -239,9 +226,9 @@ function App() {
     const defaultName = (image.name.replace(/\.[^.]+$/, '') || image.name)
       .slice(0, MAX_PROFILE_NAME_LENGTH)
 
-    let imageUrl
+    let cropImage
     try {
-      imageUrl = await resizeImage(image)
+      cropImage = await loadProfileImage(image)
     } catch {
       if (!isHeic) {
         setError("Impossible de lire cette image.")
@@ -250,41 +237,49 @@ function App() {
 
       try {
         const jpegBlob = await convertHeicToJpeg(image)
-        imageUrl = await resizeImage(jpegBlob)
+        cropImage = await loadProfileImage(jpegBlob)
       } catch {
         setError("Impossible de convertir cette image HEIC.")
         return
       }
     }
 
-    if (targetProfileId) {
+    setError('')
+    setImageToCrop({
+      ...cropImage,
+      targetProfileId,
+      name: profileName.slice(0, MAX_PROFILE_NAME_LENGTH) || defaultName,
+    })
+  }
+
+  function handleCropConfirm(imageUrl) {
+    if (imageToCrop.targetProfileId) {
       setProfiles((currentProfiles) =>
         currentProfiles.map((profile) =>
-          profile.id === targetProfileId
+          profile.id === imageToCrop.targetProfileId
             ? { ...profile, imageUrl }
             : profile,
         ),
       )
-      setError('')
-      return
+    } else {
+      setProfiles((currentProfiles) => [
+        ...currentProfiles,
+        {
+          id: createId(),
+          name: imageToCrop.name,
+          imageUrl,
+          race: '',
+          age: '',
+          taille: '',
+          robe: '',
+          poids: '',
+          contacts: '',
+          antecedentsMedicaux: '',
+          maladies: '',
+        },
+      ])
     }
-
-    setProfiles((currentProfiles) => [
-      ...currentProfiles,
-      {
-        id: createId(),
-        name: profileName.slice(0, MAX_PROFILE_NAME_LENGTH) || defaultName,
-        imageUrl,
-        race: '',
-        age: '',
-        taille: '',
-        robe: '',
-        poids: '',
-        contacts: '',
-        antecedentsMedicaux: '',
-        maladies: '',
-      },
-    ])
+    setImageToCrop(null)
     setError('')
   }
 
@@ -401,6 +396,7 @@ function App() {
   function handleProfileDragStart(event) {
     if (isEditing || event.pointerType === 'touch') return
     if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (event.target.closest?.('.bouton-ajout')) return
 
     const list = event.currentTarget
     const profileItem = event.target.closest?.('.profile-item')
@@ -706,21 +702,27 @@ function App() {
                     </p>
                   )}
               </div>
-              {editingProfile === profile.id && (
-                <button
-                  className={`profile-delete-button ${
-                    isEditing ? 'is-visible' : ''
-                  }`}
-                  type="button"
-                  disabled={!isEditing}
-                  aria-hidden={!isEditing}
-                  aria-label={`Supprimer le profil ${profile.name}`}
-                  onClick={deleteEditingProfile}
-                >
-                  <Trash2 size={20} strokeWidth={2.5} aria-hidden="true" />
-                  <span>Supprimer</span>
-                </button>
-              )}
+              <div
+                className={`profile-delete-slot ${
+                  isEditing && editingProfile === profile.id ? 'is-visible' : ''
+                }`}
+              >
+                <div className="profile-delete-slot__content">
+                  <button
+                    className={`profile-delete-button ${
+                      isEditing && editingProfile === profile.id ? 'is-visible' : ''
+                    }`}
+                    type="button"
+                    disabled={!isEditing || editingProfile !== profile.id}
+                    aria-hidden={!isEditing || editingProfile !== profile.id}
+                    aria-label={`Supprimer le profil ${profile.name}`}
+                    onClick={deleteEditingProfile}
+                  >
+                    <Trash2 size={20} strokeWidth={2.5} aria-hidden="true" />
+                    <span>Supprimer</span>
+                  </button>
+                </div>
+              </div>
             </div>
           ))}
 
@@ -882,6 +884,13 @@ function App() {
               </div>
             </form>
           </div>
+        )}
+        {imageToCrop && (
+          <RecadrageProfil
+            image={imageToCrop}
+            onAnnuler={() => setImageToCrop(null)}
+            onValider={handleCropConfirm}
+          />
         )}
       </main>
     </>

@@ -12,6 +12,17 @@
 
     margin-left: 20px;
     flex-shrink: 0;
+    transition:
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 180ms ease;
+}
+
+.exercice-card {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.exercice-card:hover .exercice-card__icone {
+    transform: scale(1.035);
 }
 
 .exercice-card {
@@ -19,6 +30,15 @@
     align-items: center;
     gap: 15px;
     margin-top: 10px;
+}
+
+.exercice-card--ajouter {
+    position: relative;
+}
+
+.exercice-card--ajouter::after {
+    content: '';
+    flex: 0 0 52px;
 }
 
 .exercice-card__infos {
@@ -71,45 +91,56 @@
 }
 
 .exercice-card__details--ajouter {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    filter: none;
+}
+
+.exercice-card__details--ajouter:focus-visible {
+    outline: 3px solid #385B43;
+    outline-offset: -3px;
+    border-radius: 12px;
+}
+
+.exercice-card__ajouter {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 40px;
     height: 40px;
-    min-width: 40px;
-    min-height: 40px;
-    flex: 0 0 40px;
-    box-sizing: border-box;
-    aspect-ratio: 1 / 1;
-    margin-right: 12px;
-    padding: 0;
     border: 2px solid #385B43;
     border-radius: 50%;
     background-color: #E9E3D5;
     color: #385B43;
     filter: drop-shadow(0 3px 4px rgba(56, 91, 67, 0.22));
+    font-family: 'Nunito', sans-serif;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1;
+    transform: translateY(-50%);
     transition:
         background-color 120ms ease,
         color 120ms ease,
         transform 120ms ease;
 }
 
-.exercice-card__ajouter {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    font-family: 'Nunito', sans-serif;
-    font-size: 34px;
-    font-weight: 700;
-    line-height: 1;
-    transform: translateY(-1px);
-}
-
-.exercice-card__details--ajouter:hover,
-.exercice-card__details--ajouter:focus-visible {
+.exercice-card__details--ajouter:hover .exercice-card__ajouter,
+.exercice-card__details--ajouter:focus-visible .exercice-card__ajouter {
     background-color: #385B43;
     color: #E9E3D5;
 }
 
 .exercice-card__details--ajouter:active {
-    transform: scale(0.93);
+    scale: none;
+}
+
+.exercice-card__details--ajouter:active .exercice-card__ajouter {
+    transform: translateY(-50%) scale(0.93);
 }

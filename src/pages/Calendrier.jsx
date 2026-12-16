@@ -1,10 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { CalendarDays, Trash2 } from 'lucide-react'
 import ExerciceCard from '../components/ExerciceCard'
+import SemaineJours from '../components/SemaineJours'
+import { getDebutSemaine, getJoursSemaine, memeJour } from '../components/semaineUtils'
 import MediasCalendrier from './MediasCalendrier'
 import { trouverIcone } from '../components/exerciseIcons'
 import { profileStorageKey } from '../storage'
 import './Calendrier.css'
+
+const LARGEUR_SUPPRESSION = 76
 
 function Calendrier({
   onAddExercise,
@@ -22,6 +26,8 @@ function Calendrier({
   const glissementRef = useRef(null)
   const ignorerClicRef = useRef(false)
   const noteRef = useRef(null)
+  const contenuJourRef = useRef(null)
+  const jourPrecedentRef = useRef(jourSelectionne)
   const [notes, setNotes] = useState(() => {
     try {
       const cleProfil = profileStorageKey(profileId, 'notes-calendrier')
@@ -55,7 +61,7 @@ function Calendrier({
   }, [notes, profileId])
 
   const cleDate = (date) =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
       date.getDate(),
     ).padStart(2, '0')}`
 
@@ -73,6 +79,24 @@ function Calendrier({
   useLayoutEffect(() => {
     ajusterHauteurNote(noteRef.current)
   }, [noteSelectionnee, jourSelectionne, exercicesPlanifies])
+
+  useLayoutEffect(() => {
+    const precedent = jourPrecedentRef.current
+    jourPrecedentRef.current = jourSelectionne
+    if (
+      precedent.getFullYear() === jourSelectionne.getFullYear() &&
+      precedent.getMonth() === jourSelectionne.getMonth() &&
+      precedent.getDate() === jourSelectionne.getDate()
+    ) return
+    const contenu = contenuJourRef.current
+    if (!contenu?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const distance = jourSelectionne > precedent ? 40 : -40
+    const animation = contenu.animate(
+      [{ transform: `translateX(${distance}px)`, opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
+      { duration: 250, easing: 'ease-out' },
+    )
+    return () => animation.cancel()
+  }, [jourSelectionne])
 
   useEffect(() => {
     if (!exerciceOuvert) return
@@ -121,7 +145,12 @@ function Calendrier({
     }
     if (geste.direction !== 'horizontal') return
 
-    geste.distance = Math.max(-76, Math.min(0, dx))
+    const depassement = Math.max(0, -dx - LARGEUR_SUPPRESSION)
+    geste.distance = depassement > 0
+      ? -LARGEUR_SUPPRESSION -
+        (depassement * LARGEUR_SUPPRESSION * 0.55) /
+          (LARGEUR_SUPPRESSION + depassement * 0.55)
+      : Math.min(0, dx)
     setGlissement({ exercice: geste.exercice, distance: geste.distance })
   }
 
@@ -130,7 +159,7 @@ function Calendrier({
     if (!geste || geste.pointerId !== event.pointerId) return
     if (geste.direction === 'horizontal') {
       ignorerClicRef.current = !annule
-      setExerciceOuvert(!annule && geste.distance <= -38 ? geste.exercice : null)
+      setExerciceOuvert(!annule && geste.distance <= -LARGEUR_SUPPRESSION / 2 ? geste.exercice : null)
     }
     glissementRef.current = null
     setGlissement(null)
@@ -143,15 +172,6 @@ function Calendrier({
     }))
   }
 
-  // Vérifier si deux dates correspondent au même jour
-  const memeJour = (date1, date2) => {
-    return (
-      date1.getDate() === date2.getDate() &&
-      date1.getMonth() === date2.getMonth() &&
-      date1.getFullYear() === date2.getFullYear()
-    )
-  }
-
 // Récupérer les exercices prévus pour le jour sélectionné
 const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
   const dateExercice = new Date(exercice.date)
@@ -159,43 +179,42 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
   return memeJour(dateExercice, jourSelectionne)
 })
 
-  // Trouver le lundi de la semaine
-  const getDebutSemaine = (date) => {
-    const debut = new Date(date)
-    const jour = debut.getDay()
-
-    debut.setDate(debut.getDate() - (jour === 0 ? 6 : jour - 1))
-    debut.setHours(0, 0, 0, 0)
-
-    return debut
-  }
-
   const debutSemaine = getDebutSemaine(dateActuelle)
 
   const finSemaine = new Date(debutSemaine)
   finSemaine.setDate(finSemaine.getDate() + 6)
 
-  const joursSemaine = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(debutSemaine)
-    date.setDate(date.getDate() + index)
-
-    return {
-      date,
-      nom: new Intl.DateTimeFormat('fr-FR', {
-        weekday: 'short',
-      })
-        .format(date)
-        .replace('.', ''),
-      numero: date.getDate(),
-    }
-  })
+  const joursSemaine = getJoursSemaine(debutSemaine, exercicesPlanifies)
 
   // Formater les dates
-  const formatDate = (date) => {
+  const formatDate = (date, avecAnnee = false) => {
     return new Intl.DateTimeFormat('fr-FR', {
       day: 'numeric',
       month: 'long',
+      ...(avecAnnee ? { year: 'numeric' } : {}),
     }).format(date)
+  }
+
+  const anneesDifferentes = debutSemaine.getFullYear() !== finSemaine.getFullYear()
+  const dateSelectionnee = cleDate(jourSelectionne)
+  const dateDuSelecteur = getDebutSemaine(jourSelectionne).getTime() === debutSemaine.getTime()
+    ? dateSelectionnee
+    : ''
+
+  function afficherDate(date) {
+    setSensAnimation('')
+    setDateActuelle(date)
+    setJourSelectionne(date)
+  }
+
+  function choisirDate(event) {
+    const valeur = event.target.value
+    if (!valeur || !event.target.validity.valid) return
+    const [annee, mois, jour] = valeur.split('-').map(Number)
+    const date = new Date(0)
+    date.setFullYear(annee, mois - 1, jour)
+    date.setHours(0, 0, 0, 0)
+    afficherDate(date)
   }
 
   // Changer de semaine
@@ -211,72 +230,78 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
 
   return (
     <section className="page-slide page-calendrier">
-      <div className="barre-semaine">
-        <button
-          className="barre-semaine__fleche barre-semaine__fleche--gauche"
-          onClick={() => changerSemaine(-1)}
-        >
-          <img src="/icons/arrow-right.svg" alt="Semaine précédente" />
-        </button>
-
-        <div className="barre-semaine__dates">
-          <span>Semaine du</span>
-
-          <strong
-            key={dateActuelle.getTime()}
-            className={sensAnimation}
+      <div className="barre-semaine-conteneur">
+        <div className="barre-semaine">
+          <button
+            className="barre-semaine__fleche barre-semaine__fleche--gauche"
+            onClick={() => changerSemaine(-1)}
           >
-            {debutSemaine.getMonth() === finSemaine.getMonth()
-              ? `${debutSemaine.getDate()} au ${formatDate(finSemaine)}`
-              : `${formatDate(debutSemaine)} au ${formatDate(finSemaine)}`}
-          </strong>
-        </div>
+            <img src="/icons/arrow-right.svg" alt="Semaine précédente" />
+          </button>
 
+          <label className="barre-semaine__dates">
+            <span>Semaine du</span>
+
+            <strong
+              key={dateActuelle.getTime()}
+              className={sensAnimation}
+            >
+              {debutSemaine.getMonth() === finSemaine.getMonth() && !anneesDifferentes
+                ? `${debutSemaine.getDate()} au ${formatDate(finSemaine, true)}`
+                : `${formatDate(debutSemaine, anneesDifferentes)} au ${formatDate(finSemaine, true)}`}
+            </strong>
+            <input
+              type="date"
+              className="barre-semaine__selecteur"
+              aria-label="Choisir une date"
+              min="0001-01-01"
+              max="9999-12-31"
+              value={dateDuSelecteur}
+              onChange={choisirDate}
+              onClick={(event) => {
+                if (typeof event.currentTarget.showPicker !== 'function') return
+                try {
+                  event.currentTarget.showPicker()
+                } catch (error) {
+                  console.warn('Impossible d’ouvrir le sélecteur de date automatiquement', error)
+                }
+              }}
+            />
+          </label>
+
+          <button
+            className="barre-semaine__fleche barre-semaine__fleche--droite"
+            onClick={() => changerSemaine(1)}
+          >
+            <img src="/icons/arrow-right.svg" alt="Semaine suivante" />
+          </button>
+        </div>
         <button
-          className="barre-semaine__fleche barre-semaine__fleche--droite"
-          onClick={() => changerSemaine(1)}
+          type="button"
+          className="barre-semaine__aujourdhui"
+          aria-label="Revenir à aujourd’hui"
+          title="Revenir à aujourd’hui"
+          onClick={() => afficherDate(new Date())}
         >
-          <img src="/icons/arrow-right.svg" alt="Semaine suivante" />
+          <CalendarDays size={23} aria-hidden="true" />
         </button>
       </div>
 
-      <div
-        key={dateActuelle.getTime()}
-        className={`jours-semaine ${sensAnimation}`}
-      >
-        {joursSemaine.map((jour) => {
-          const estAujourdHui = memeJour(jour.date, new Date())
-          const estSelectionne = memeJour(jour.date, jourSelectionne)
-
-          return (
-            <button
-              type="button"
-              className={`jour-semaine ${
-                estAujourdHui ? 'jour-semaine--aujourdhui' : ''
-              }`}
-              key={jour.date.toISOString()}
-              onClick={() => setJourSelectionne(jour.date)}
-            >
-              <span className="jour-semaine__nom">{jour.nom}</span>
-
-              <strong
-                className={`jour-semaine__numero ${
-                  estSelectionne ? 'jour-semaine__numero--selectionne' : ''
-                }`}
-              >
-                {jour.numero}
-              </strong>
-            </button>
-          )
-        })}
-      </div>
+      <SemaineJours
+        key={debutSemaine.getTime()}
+        jours={joursSemaine}
+        jourSelectionne={jourSelectionne}
+        aujourdhui={new Date()}
+        onSelect={setJourSelectionne}
+        sensAnimation={sensAnimation}
+      />
 
       <div
         className={`calendrier__fond ${
           noteSelectionnee.trim() ? '' : 'calendrier__fond--note-vide'
         }`}
       >
-        <div className="calendrier__fond-contenu">
+        <div className="calendrier__fond-contenu" ref={contenuJourRef}>
           {exercicesDuJour.length === 0 && (
             <button
               type="button"
@@ -364,20 +389,21 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
                         onDetails={() => onOpenExercise(exercice)}
                       />
                     </div>
-                    {(estOuvert || estEnGlissement) && (
-                      <button
-                        type="button"
-                        className="calendrier__supprimer"
-                        aria-label={`Supprimer ${exerciceAffiche.titre} du calendrier`}
-                        disabled={!estOuvert}
-                        onClick={() => {
-                          setExerciceOuvert(null)
-                          onRemoveExercise(exercice)
-                        }}
-                      >
-                        <Trash2 size={24} aria-hidden="true" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className={`calendrier__supprimer ${
+                        estOuvert || estEnGlissement ? 'calendrier__supprimer--visible' : ''
+                      }`}
+                      aria-label={`Supprimer ${exerciceAffiche.titre} du calendrier`}
+                      aria-hidden={!estOuvert && !estEnGlissement}
+                      disabled={!estOuvert}
+                      onClick={() => {
+                        setExerciceOuvert(null)
+                        onRemoveExercise(exercice)
+                      }}
+                    >
+                      <Trash2 size={24} aria-hidden="true" />
+                    </button>
                   </div>
                 )
               })}

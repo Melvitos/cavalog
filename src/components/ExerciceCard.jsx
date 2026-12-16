@@ -63,7 +63,7 @@ function ExerciceCard({
       : null
 
   return (
-    <div className="exercice-card">
+    <div className={`exercice-card${modeAjoutCalendrier ? ' exercice-card--ajouter' : ''}`}>
       <div className="exercice-card__icone">
         {IconeValide && <IconeValide size={32} />}
       </div>
@@ -107,7 +107,7 @@ function ExerciceCard({
   {modeAjoutCalendrier ? (
     <span className="exercice-card__ajouter">+</span>
   ) : (
-    <img src="/icons/arrow-right.svg" alt="" />
+    <img src="/icons/arrow-right.svg" alt="" draggable="false" />
   )}
 </button>
     </div>
