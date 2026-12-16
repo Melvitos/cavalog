@@ -37,6 +37,15 @@
   display: none;
 }
 
+.accueil-anciennes-donnees {
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #E9E3D5;
+  color: #344653;
+  font: 700 14px 'Nunito', sans-serif;
+}
+
 .accueil-activite__bouton,
 .accueil-seances__bouton {
   display: block;

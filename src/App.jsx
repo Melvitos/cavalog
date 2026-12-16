@@ -1,11 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
+import { App as CapacitorApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
 import Accueil from './pages/Accueil'
-import { lireAvecMigration } from './storage'
-import { clearProfileData, migrateLegacyProfileData } from './storage'
+import {
+  clearProfileData,
+  enregistrerSuppressionProfil,
+  lireDonnees,
+  lireSuppressionProfil,
+  messageErreurLecture,
+  terminerSuppressionProfil,
+} from './storage'
 import { convertHeicToJpeg, isHeicFile } from './imageUtils'
 import { supprimerMediasProfil } from './mediaStorage'
 import RecadrageProfil from './components/RecadrageProfil'
+import Signalement from './pages/Signalement'
+import useSauvegardeLocale from './useSauvegardeLocale'
+import { ecouterRetourAndroid, executerRetourAndroid, useRetourAndroid } from './retourAndroid'
 
 const MAX_PROFILE_NAME_LENGTH = 35
 
@@ -75,43 +86,59 @@ function updateProfileScales(list) {
 // MOTS-CLÉS : profils, événements, interface principale.
 function App() {
   // MOTS-CLÉS : profils affichés, messages d'erreur, modale.
-  const [profiles, setProfiles] = useState(() => {
-    try {
-      const saved = JSON.parse(
-        lireAvecMigration('cavaluma-profils', 'cavalog-profils'),
-      ) || []
-      if (!Array.isArray(saved)) return []
-
-      return saved
-        .filter((profile) => profile && typeof profile === 'object')
-        .map((profile) => ({
-        ...profile,
-        id: profile.id ?? createId(),
-        name:
-          typeof profile.name === 'string'
-            ? profile.name.slice(0, MAX_PROFILE_NAME_LENGTH)
-            : 'Cheval',
-        imageUrl:
-          typeof profile.imageUrl === 'string' ? profile.imageUrl : '',
-        race: typeof profile.race === 'string' ? profile.race : '',
-        age: typeof profile.age === 'string' ? profile.age : '',
-        taille: typeof profile.taille === 'string' ? profile.taille : '',
-        robe: typeof profile.robe === 'string' ? profile.robe : '',
-        poids: typeof profile.poids === 'string' ? profile.poids : '',
-        contacts: typeof profile.contacts === 'string' ? profile.contacts : '',
-        antecedentsMedicaux:
-          typeof profile.antecedentsMedicaux === 'string'
-            ? profile.antecedentsMedicaux
-            : '',
-        maladies:
-          typeof profile.maladies === 'string' ? profile.maladies : '',
-      }))
-    } catch {
-      return []
-    }
+  const [lectureProfils] = useState(() => lireDonnees(
+    'cavaluma-profils',
+    (saved) => {
+      if (!Array.isArray(saved)) return false
+      const ids = new Set()
+      return saved.every((profile) => {
+        if (!profile || typeof profile !== 'object' || Array.isArray(profile)) return false
+        if (typeof profile.id !== 'string' || !profile.id || ids.has(profile.id)) return false
+        ids.add(profile.id)
+        return [
+          'name', 'imageUrl', 'race', 'age', 'taille', 'robe', 'poids',
+          'contacts', 'antecedentsMedicaux', 'maladies', 'dateNaissance',
+        ].every((field) => profile[field] === undefined || typeof profile[field] === 'string')
+      })
+    },
+    ['cavalog-profils'],
+  ))
+  const [suppression, setSuppression] = useState(lireSuppressionProfil)
+  const [suppressionActive, setSuppressionActive] = useState(false)
+  const [erreurSuppression, setErreurSuppression] = useState('')
+  const suppressionActiveRef = useRef(false)
+  const sauvegardesEnEchecRef = useRef(new Map())
+  const [nombreSauvegardesEnEchec, setNombreSauvegardesEnEchec] = useState(0)
+  const signalerSauvegarde = useCallback((cle, reessayer) => {
+    if (reessayer) sauvegardesEnEchecRef.current.set(cle, reessayer)
+    else sauvegardesEnEchecRef.current.delete(cle)
+    setNombreSauvegardesEnEchec(sauvegardesEnEchecRef.current.size)
+  }, [])
+  const [profiles, setProfiles] = useSauvegardeLocale({
+    cle: 'cavaluma-profils',
+    autorisee: !messageErreurLecture(lectureProfils.etat),
+    signaler: signalerSauvegarde,
+    preparer: (valeur) => valeur,
+    valeurInitiale: (lectureProfils.valeur ?? []).map((profile) => ({
+      ...profile,
+      name: typeof profile.name === 'string' ? profile.name : 'Cheval',
+      imageUrl: typeof profile.imageUrl === 'string' ? profile.imageUrl : '',
+      race: typeof profile.race === 'string' ? profile.race : '',
+      age: typeof profile.age === 'string' ? profile.age : '',
+      taille: typeof profile.taille === 'string' ? profile.taille : '',
+      robe: typeof profile.robe === 'string' ? profile.robe : '',
+      poids: typeof profile.poids === 'string' ? profile.poids : '',
+      contacts: typeof profile.contacts === 'string' ? profile.contacts : '',
+      antecedentsMedicaux:
+        typeof profile.antecedentsMedicaux === 'string'
+          ? profile.antecedentsMedicaux
+          : '',
+      maladies: typeof profile.maladies === 'string' ? profile.maladies : '',
+    })),
   })
   const [selectedProfile, setSelectedProfile] = useState(null)
   const [currentPage, setCurrentPage] = useState('profils')
+  const [signalementOuvert, setSignalementOuvert] = useState(false)
   const [error, setError] = useState('')
   const [isEditing, setIsEditing] = useState(false)
   const [editingProfile, setEditingProfile] = useState(null)
@@ -141,22 +168,42 @@ function App() {
   const suppressProfileClickRef = useRef(false)
   const profileSnapTimeoutRef = useRef(null)
 
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== 'android') return
+
+    return ecouterRetourAndroid(CapacitorApp, () => {
+      if (!executerRetourAndroid()) {
+        CapacitorApp.minimizeApp().catch((error) =>
+          console.error('Impossible de mettre Cavaluma en arrière-plan', error),
+        )
+      }
+    })
+  }, [])
+
+  useRetourAndroid(
+    signalementOuvert || (currentPage === 'profils' && (imageToCrop || isAddDialogOpen || isEditing)),
+    () => {
+      if (signalementOuvert) setSignalementOuvert(false)
+      else if (imageToCrop) setImageToCrop(null)
+      else if (isAddDialogOpen) setIsAddDialogClosing(true)
+      else if (isEditing) saveEditingProfileName()
+    },
+    100,
+  )
+
   useEffect(() => () => {
     if (imageToCrop) URL.revokeObjectURL(imageToCrop.url)
   }, [imageToCrop])
 
-    // Sauvegarde les profils à chaque modification.
   useEffect(() => {
-    try {
-      localStorage.setItem('cavaluma-profils', JSON.stringify(profiles))
-    } catch {
-      console.warn('Impossible de sauvegarder les profils (stockage plein ?)')
+    function avertirAvantFermeture(event) {
+      if (!sauvegardesEnEchecRef.current.size) return
+      event.preventDefault()
+      event.returnValue = ''
     }
-
-    if (profiles.length > 0) {
-      migrateLegacyProfileData(profiles[0].id)
-    }
-  }, [profiles])
+    window.addEventListener('beforeunload', avertirAvantFermeture)
+    return () => window.removeEventListener('beforeunload', avertirAvantFermeture)
+  }, [])
 
   useLayoutEffect(() => {
     const input = editingProfileNameInputRef.current
@@ -268,6 +315,7 @@ function App() {
           id: createId(),
           name: imageToCrop.name,
           imageUrl,
+          profilIndependant: true,
           race: '',
           age: '',
           taille: '',
@@ -367,6 +415,7 @@ function App() {
   }
 
   function activateProfile(profileId) {
+    if (sauvegardesEnEchecRef.current.size) return
     const profile = profiles.find((item) => item.id === profileId)
     const list = profileListRef.current
     if (!profile || !list) return
@@ -453,7 +502,54 @@ function App() {
     }
   }
 
-  async function deleteEditingProfile() {
+  async function reprendreSuppression(profileId) {
+    if (suppressionActiveRef.current) return
+    suppressionActiveRef.current = true
+    setSuppressionActive(true)
+    setErreurSuppression('')
+    try {
+      let journal = lireSuppressionProfil()
+      if (journal.etat === 'absente' && profileId) {
+        enregistrerSuppressionProfil(profileId)
+        journal = lireSuppressionProfil()
+      }
+      if (journal.etat === 'absente') {
+        setSuppression(journal)
+        return
+      }
+      if (journal.etat !== 'valide' || (profileId && journal.valeur.profileId !== profileId)) {
+        throw new Error('Suppression en attente illisible ou différente')
+      }
+      const id = journal.valeur.profileId
+      setSuppression(journal)
+      if (!setProfiles((currentProfiles) =>
+        currentProfiles.filter((profile) => profile.id !== id),
+      )) {
+        throw new Error('Impossible d’enregistrer la liste des profils')
+      }
+      await supprimerMediasProfil(id)
+      clearProfileData(id)
+      terminerSuppressionProfil(id)
+      if (selectedProfile?.id === id) setSelectedProfile(null)
+      setEditingProfile(null)
+      setEditingProfileName('')
+      setEditingNameError('')
+      setIsEditing(false)
+      editingScrollLeftRef.current = null
+      setSuppression({ etat: 'absente', valeur: null })
+    } catch (error) {
+      console.error('Impossible de terminer la suppression du profil', error)
+      setErreurSuppression(
+        'La suppression n’a pas pu être terminée. Réessaie. Si elle a commencé, tu pourras aussi la reprendre après un redémarrage.',
+      )
+    } finally {
+      suppressionActiveRef.current = false
+      setSuppressionActive(false)
+    }
+  }
+
+  function deleteEditingProfile() {
+    if (sauvegardesEnEchecRef.current.size || suppressionActiveRef.current) return
     const profileToDelete = profiles.find(
       (profile) => profile.id === editingProfile,
     )
@@ -466,27 +562,8 @@ function App() {
     ) {
       return
     }
-
-    try {
-      await supprimerMediasProfil(editingProfile)
-    } catch (error) {
-      console.error('Impossible de supprimer les médias du profil', error)
-      window.alert('Impossible de supprimer les médias du profil. Réessaie.')
-      return
-    }
-
-    setProfiles((currentProfiles) =>
-      currentProfiles.filter((profile) => profile.id !== editingProfile),
-    )
-    clearProfileData(editingProfile)
-    if (selectedProfile?.id === editingProfile) {
-      setSelectedProfile(null)
-    }
-    setEditingProfile(null)
-    setEditingProfileName('')
-    setEditingNameError('')
-    setIsEditing(false)
-    editingScrollLeftRef.current = null
+    setSuppression({ etat: 'en-attente', valeur: { profileId: profileToDelete.id } })
+    reprendreSuppression(profileToDelete.id)
   }
 
   function saveEditingProfileName() {
@@ -529,14 +606,63 @@ function App() {
     }))
   }
 
+  if (messageErreurLecture(lectureProfils.etat)) {
+    return (
+      <main className="page-profils">
+        <p className="profile-error" role="alert">
+          {messageErreurLecture(lectureProfils.etat)}
+        </p>
+      </main>
+    )
+  }
+
+  if (suppression.etat !== 'absente') {
+    return (
+      <main className="page-profils">
+        <div className="profile-error" role="alert">
+          <p>
+            {suppression.etat === 'corrompue'
+              ? 'Les informations d’une suppression en attente sont illisibles et ont été conservées.'
+              : suppression.etat === 'inaccessible'
+                ? 'Impossible de vérifier si une suppression est en attente.'
+                : 'Une suppression de profil doit être terminée avant de continuer.'}
+          </p>
+          {erreurSuppression && <p>{erreurSuppression}</p>}
+          <button
+            type="button"
+            disabled={suppressionActive}
+            onClick={() => reprendreSuppression(suppression.valeur?.profileId)}
+          >
+            {suppressionActive ? 'Suppression en cours…' : 'Reprendre la suppression'}
+          </button>
+        </div>
+      </main>
+    )
+  }
+
   return (
     <>
+      {nombreSauvegardesEnEchec > 0 && (
+        <div className="alerte-sauvegarde" role="alert">
+          <p>Des modifications ne sont pas enregistrées. Garde l’application ouverte et réessaie.</p>
+          <button type="button" onClick={() => {
+            Array.from(sauvegardesEnEchecRef.current.values()).forEach((reessayer) => reessayer())
+          }}>
+            Réessayer
+          </button>
+        </div>
+      )}
       <div className="conteneur-page-accueil">
         <Accueil
           key={selectedProfile?.id ?? 'aucun-profil'}
+          retourActif={currentPage === 'page-accueil' && !signalementOuvert &&
+            !messageErreurLecture(lectureProfils.etat) && suppression.etat === 'absente'}
           selectedProfile={selectedProfile}
-          onChangePage={setCurrentPage}
+          onChangePage={(page) => {
+            if (!sauvegardesEnEchecRef.current.size) setCurrentPage(page)
+          }}
           onUpdateProfile={updateSelectedProfile}
+          onSauvegarde={signalerSauvegarde}
           maxProfileNameLength={MAX_PROFILE_NAME_LENGTH}
           onNameLimitReached={showProfileNameLimitFeedback}
         />
@@ -744,6 +870,14 @@ function App() {
           </button>
         </div>
 
+        <button
+          className="bouton-signaler-profil"
+          type="button"
+          onClick={() => setSignalementOuvert(true)}
+        >
+          Signaler un problème
+        </button>
+
         {/* MOTS-CLÉS : bouton crayon, bascule du mode de modification. */}
         {profiles.length > 0 && (
           <button
@@ -893,6 +1027,10 @@ function App() {
           />
         )}
       </main>
+
+      {signalementOuvert && (
+        <Signalement onRetour={() => setSignalementOuvert(false)} />
+      )}
     </>
   )
 }

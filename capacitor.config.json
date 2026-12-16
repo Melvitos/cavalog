@@ -1,5 +1,10 @@
 {
   "appId": "com.cavaluma.app",
   "appName": "Cavaluma",
-  "webDir": "dist"
+  "webDir": "dist",
+  "plugins": {
+    "App": {
+      "enableEdgeGestureHandler": true
+    }
+  }
 }

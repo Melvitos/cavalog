@@ -33,6 +33,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import './InExercice.css'
+import { useRetourAndroid } from '../retourAndroid'
 
 const pictogrammes = [
   { nom: 'Activité', Icone: Activity },
@@ -75,6 +76,8 @@ function InExercice({
   onSave,
   onEdit,
   onDelete,
+  retourActif,
+  fermetureEnCours,
 }) {
   const [selecteurOuvert, setSelecteurOuvert] = useState(false)
   const objectifRef = useRef(null)
@@ -92,6 +95,13 @@ function InExercice({
     ajusterHauteur(deroulementRef.current)
     ajusterHauteur(materielRef.current)
   }, [exercice?.objectif, exercice?.deroulement, exercice?.materiel, modeCreation])
+
+  useRetourAndroid(retourActif, () => {
+    if (!fermetureEnCours) {
+      setSelecteurOuvert(false)
+      onClose()
+    }
+  }, 30)
 
   if (!exercice) return null
 

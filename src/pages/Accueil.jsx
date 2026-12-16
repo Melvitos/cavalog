@@ -5,12 +5,14 @@ import Exercices from './Exercices'
 import Fiche from './Fiche'
 import InExercice from './InExercice'
 import { trouverIcone } from '../components/exerciseIcons'
-import { profileStorageKey } from '../storage'
+import { lireAnciennesDonneesGlobales, lireDonneesProfil, messageErreurLecture, profileStorageKey, verifierExercices } from '../storage'
 import SemaineJours from '../components/SemaineJours'
 import { getDebutSemaine, getJoursSemaine } from '../components/semaineUtils'
 import { dureeEnMinutes } from '../components/calculStatistiques'
 import Statistiques from '../components/Statistiques'
 import DureeSeance from '../components/DureeSeance'
+import useSauvegardeLocale from '../useSauvegardeLocale'
+import { useRetourAndroid } from '../retourAndroid'
 
 function createId() {
   return (
@@ -141,8 +143,10 @@ function Accueil({
   selectedProfile,
   onChangePage,
   onUpdateProfile,
+  onSauvegarde,
   maxProfileNameLength,
   onNameLimitReached,
+  retourActif,
 }) {
   // activeTab contient le nom de l'onglet actuellement sélectionné //
   // setActiveTab permet de modifier cette info //
@@ -155,60 +159,44 @@ const [afficherTitreAjoutCalendrier, setAfficherTitreAjoutCalendrier] =
   useState(false)
 const [dateAjoutCalendrier, setDateAjoutCalendrier] = useState(null)
 const [dureeEnCours, setDureeEnCours] = useState(null)
-  const [mesExercices, setMesExercices] = useState(() => {
-  try {
-  const cleProfil = profileStorageKey(selectedProfile?.id, 'mes-exercices')
-    const exercices = JSON.parse(
-    cleProfil ? localStorage.getItem(cleProfil) : null,
-    )
-    return Array.isArray(exercices)
-      ? exercices
-          .filter((exercice) => exercice && typeof exercice === 'object')
-          .map((exercice) => ({
-            ...exercice,
-            titre:
-              typeof exercice.titre === 'string'
-                ? exercice.titre
-                : 'Exercice',
-            categorie:
-              typeof exercice.categorie === 'string'
-                ? exercice.categorie
-                : '',
-          }))
-      : []
-  } catch {
-    return []
-  }
-})
-const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
-  try {
-    const cleProfil = profileStorageKey(
-      selectedProfile?.id,
-      'exercices-planifies',
-    )
-    const exercices = JSON.parse(
-      cleProfil ? localStorage.getItem(cleProfil) : null,
-    )
-    return Array.isArray(exercices)
-      ? exercices
-          .filter((exercice) => exercice && typeof exercice === 'object')
-          .map((exercice) => ({
-            ...exercice,
-            icone: undefined,
-            titre:
-              typeof exercice.titre === 'string'
-                ? exercice.titre
-                : 'Exercice',
-            categorie:
-              typeof exercice.categorie === 'string'
-                ? exercice.categorie
-                : '',
-          }))
-      : []
-  } catch {
-    return []
-  }
-})
+  const [anciennesDonnees] = useState(lireAnciennesDonneesGlobales)
+  const [lectureMesExercices] = useState(() =>
+    lireDonneesProfil(selectedProfile?.id, 'mes-exercices', verifierExercices, selectedProfile?.profilIndependant),
+  )
+  const [lectureSeances] = useState(() =>
+    lireDonneesProfil(selectedProfile?.id, 'exercices-planifies', verifierExercices, selectedProfile?.profilIndependant),
+  )
+  const erreurMesExercices = messageErreurLecture(lectureMesExercices.etat)
+  const erreurSeances = messageErreurLecture(lectureSeances.etat)
+  const erreurExercices = erreurMesExercices || erreurSeances
+  const preparerExercices = (exercices) => exercices.map((exercice) => {
+    const exerciceSansIcone = { ...exercice }
+    delete exerciceSansIcone.icone
+    return exerciceSansIcone
+  })
+  const [mesExercices, setMesExercices] = useSauvegardeLocale({
+    cle: profileStorageKey(selectedProfile?.id, 'mes-exercices'),
+    autorisee: !erreurMesExercices,
+    signaler: onSauvegarde,
+    preparer: preparerExercices,
+    valeurInitiale: (lectureMesExercices.valeur ?? []).map((exercice) => ({
+      ...exercice,
+      titre: exercice.titre ?? 'Exercice',
+      categorie: exercice.categorie ?? '',
+    })),
+  })
+  const [exercicesPlanifies, setExercicesPlanifies] = useSauvegardeLocale({
+    cle: profileStorageKey(selectedProfile?.id, 'exercices-planifies'),
+    autorisee: !erreurSeances,
+    signaler: onSauvegarde,
+    preparer: preparerExercices,
+    valeurInitiale: (lectureSeances.valeur ?? []).map((exercice) => ({
+      ...exercice,
+      icone: undefined,
+      titre: exercice.titre ?? 'Exercice',
+      categorie: exercice.categorie ?? '',
+    })),
+  })
   const [activeTab, setActiveTab] = useState('page-accueil')
   const [ficheOuverte, setFicheOuverte] = useState(false)
   const [exerciceSelectionne, setExerciceSelectionne] = useState(null)
@@ -250,26 +238,6 @@ const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
     }
   }, [selectedProfile?.name])
 
-  useEffect(() => {
-    const cleProfil = profileStorageKey(selectedProfile?.id, 'mes-exercices')
-    if (!cleProfil) return
-
-    const exercicesASauvegarder = mesExercices.map((exercice) => {
-      const exerciceSansIcone = { ...exercice }
-      delete exerciceSansIcone.icone
-      return exerciceSansIcone
-    })
-
-    try {
-      localStorage.setItem(
-        cleProfil,
-        JSON.stringify(exercicesASauvegarder),
-      )
-    } catch {
-      console.warn('Impossible de sauvegarder les exercices')
-    }
-  }, [mesExercices, selectedProfile?.id])
-
   useEffect(
     () => () => {
       if (titreAjoutTimeoutRef.current) {
@@ -278,29 +246,6 @@ const [exercicesPlanifies, setExercicesPlanifies] = useState(() => {
     },
     [],
   )
-
-  useEffect(() => {
-    const cleProfil = profileStorageKey(
-      selectedProfile?.id,
-      'exercices-planifies',
-    )
-    if (!cleProfil) return
-
-    const exercicesPlanifiesSauvegardes = exercicesPlanifies.map((exercice) => {
-      const exerciceSansIcone = { ...exercice }
-      delete exerciceSansIcone.icone
-      return exerciceSansIcone
-    })
-
-    try {
-      localStorage.setItem(
-        cleProfil,
-        JSON.stringify(exercicesPlanifiesSauvegardes),
-      )
-    } catch {
-      console.warn('Impossible de sauvegarder le calendrier')
-    }
-  }, [exercicesPlanifies, selectedProfile?.id])
 
   const indexPage = ordrePages[activeTab]
   const decalage = indexPage * (100 / 3)
@@ -449,11 +394,6 @@ function supprimerExercice() {
       (exercice) => exercice.id !== idExerciceSupprime
     )
   )
-  setExercicesPlanifies((exercices) =>
-    exercices.filter(
-      (exercice) => exercice.id !== idExerciceSupprime
-    )
-  )
 
   fermerExercice()
 }
@@ -507,6 +447,16 @@ function supprimerExercice() {
   function fermerExercice() {
     setFermetureExerciceEnCours(true)
   }
+
+  useRetourAndroid(retourActif, () => {
+    if (dureeEnCours) setDureeEnCours(null)
+    else if (ficheOuverte) setFicheOuverte(false)
+    else if (exerciceSelectionne) {
+      if (!fermetureExerciceEnCours) fermerExercice()
+    } else if (modeAjoutCalendrier) annulerAjoutCalendrier()
+    else if (activeTab !== 'page-accueil') naviguerDepuisBarre('page-accueil')
+    else onChangePage('profils')
+  }, 20)
 
   function handlePageTransitionEnd(event) {
     
@@ -594,20 +544,33 @@ function supprimerExercice() {
                     </button>
                   </div>
                 )}
-                {selectedProfile && (
+                {selectedProfile && erreurExercices && (
+                  <p role="alert">{erreurExercices}</p>
+                )}
+                {selectedProfile && anciennesDonnees !== 'absentes' &&
+                  (anciennesDonnees !== 'presentes' || erreurExercices !== messageErreurLecture('ancienne')) && (
+                  <p className="accueil-anciennes-donnees" role="status">
+                    {anciennesDonnees === 'inaccessibles'
+                      ? 'Impossible de vérifier la présence de données anciennes non attribuées.'
+                      : 'Des données anciennes non attribuées sont conservées sur cet appareil.'}
+                    {anciennesDonnees === 'presentes-inaccessibles' &&
+                      ' Impossible de vérifier toutes les données anciennes.'}
+                  </p>
+                )}
+                {selectedProfile && !erreurSeances && (
                   <ActiviteSemaine
                     exercicesPlanifies={exercicesPlanifies}
                     onOuvrirCalendrier={() => naviguerDepuisBarre('calendrier')}
                   />
                 )}
-                {selectedProfile && (
+                {selectedProfile && !erreurSeances && (
                   <DernieresSeances
                     exercicesPlanifies={exercicesPlanifies}
                     mesExercices={mesExercices}
                     onOuvrirCalendrier={() => naviguerDepuisBarre('calendrier')}
                   />
                 )}
-                {selectedProfile && (
+                {selectedProfile && !erreurSeances && (
                   <Statistiques
                     seances={exercicesPlanifies}
                     onCompleterDuree={(exercice) => setDureeEnCours({ type: 'correction', exercice })}
@@ -624,10 +587,18 @@ function supprimerExercice() {
   exercicesPlanifies={exercicesPlanifies}
   mesExercices={mesExercices}
   profileId={selectedProfile?.id}
+  profilIndependant={selectedProfile?.profilIndependant}
+  erreurExercices={erreurExercices}
+  onSauvegarde={onSauvegarde}
+  retourActif={retourActif && activeTab === 'calendrier' && !ficheOuverte && !dureeEnCours && !exerciceSelectionne}
 />
 
 {/* Page exercices */}
-<Exercices
+{erreurExercices ? (
+  <section className="page-slide page-exercices">
+    <p role="alert">{erreurExercices}</p>
+  </section>
+) : <Exercices
   onOpenExercice={ouvrirExercice}
   onCreateExercice={ouvrirCreationExercice}
   onRetourCalendrier={annulerAjoutCalendrier}
@@ -636,7 +607,7 @@ function supprimerExercice() {
     modeAjoutCalendrier || afficherTitreAjoutCalendrier
   }
   onAjouterCalendrier={(exercice) => setDureeEnCours({ type: 'ajout', exercice })}
-/>
+/>}
             </div>
           </div>
 
@@ -685,6 +656,8 @@ function supprimerExercice() {
 
         <InExercice
           exercice={exerciceSelectionne}
+          retourActif={retourActif && Boolean(exerciceSelectionne) && !ficheOuverte && !dureeEnCours}
+          fermetureEnCours={fermetureExerciceEnCours}
           onClose={fermerExercice}
           modeCreation={modeCreationExercice}
           modeEdition={modeEditionExercice}

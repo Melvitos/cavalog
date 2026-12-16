@@ -503,6 +503,35 @@ h1 {
   color: #E9E3D5;
 }
 
+.alerte-sauvegarde {
+  position: fixed;
+  z-index: 10000;
+  bottom: max(88px, calc(env(safe-area-inset-bottom) + 82px));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #E9E3D5;
+  color: #51493e;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+  font: 700 14px 'Nunito', sans-serif;
+  pointer-events: none;
+}
+
+.alerte-sauvegarde button {
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: #82947A;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
 /* MOTS-CLÉS : fenêtre modale, formulaire d'ajout et boutons d'action. */
 .profile-dialog-backdrop {
   position: fixed;
@@ -703,6 +732,25 @@ main {
 .bouton-modifier-profil.is-editing {
   position: relative;
   z-index: 21;
+}
+
+.bouton-signaler-profil {
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  margin-inline: auto;
+  min-height: 42px;
+  border: 0;
+  border-radius: 14px;
+  background: #E9E3D5;
+  color: #344653;
+  padding: 0 14px;
+  font: 800 14px 'Nunito', sans-serif;
+  box-shadow: 0 3px 8px rgba(52, 70, 83, 0.18);
+  cursor: pointer;
 }
 
 .editing-backdrop {

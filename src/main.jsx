@@ -14,6 +14,10 @@ function setStableAppHeight() {
 }
 
 setStableAppHeight()
+window.addEventListener('resize', setStableAppHeight)
+window.addEventListener('focusout', () => {
+  window.requestAnimationFrame(setStableAppHeight)
+})
 window.addEventListener('orientationchange', () => {
   window.setTimeout(setStableAppHeight, 150)
 })
@@ -32,15 +36,7 @@ class AppErrorBoundary extends Component {
     console.error('Cavaluma a rencontre une erreur au demarrage.', error)
   }
 
-  reinitialiserCavaluma() {
-    for (const key of [
-      'cavaluma-profils',
-      'cavaluma-mes-exercices',
-      'cavaluma-exercices-planifies',
-      'cavaluma-notes-calendrier',
-    ]) {
-      localStorage.removeItem(key)
-    }
+  redemarrerCavaluma() {
     window.location.reload()
   }
 
@@ -60,9 +56,14 @@ class AppErrorBoundary extends Component {
       >
         <div>
           <h1 style={{ marginBottom: '16px' }}>Cavaluma a besoin d’un redémarrage</h1>
+          <p>
+            Les données enregistrées ne seront pas supprimées. Les modifications
+            non enregistrées peuvent être perdues. Si le problème persiste,
+            contacte l’assistance.
+          </p>
           <button
             type="button"
-            onClick={() => this.reinitialiserCavaluma()}
+            onClick={() => this.redemarrerCavaluma()}
             style={{
               border: 0,
               borderRadius: '10px',
@@ -73,7 +74,7 @@ class AppErrorBoundary extends Component {
               cursor: 'pointer',
             }}
           >
-            Reparer les donnees locales
+            Redémarrer l’application
           </button>
         </div>
       </main>

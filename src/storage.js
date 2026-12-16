@@ -1,17 +1,25 @@
-export function lireAvecMigration(nouvelleCle, ancienneCle) {
-  try {
-    const valeurActuelle = localStorage.getItem(nouvelleCle)
-    if (valeurActuelle !== null) return valeurActuelle
+export function lireDonnees(cle, verifier, anciennesCles = []) {
+  if (!cle) return { etat: 'absente', valeur: null }
 
-    const ancienneValeur = localStorage.getItem(ancienneCle)
-    if (ancienneValeur !== null) {
-      localStorage.setItem(nouvelleCle, ancienneValeur)
-      localStorage.removeItem(ancienneCle)
+  let valeurBrute = null
+  try {
+    for (const cleCandidate of [cle, ...anciennesCles]) {
+      valeurBrute = localStorage.getItem(cleCandidate)
+      if (valeurBrute !== null) break
     }
-    return ancienneValeur
   } catch {
-    return null
+    return { etat: 'inaccessible', valeur: null }
   }
+
+  if (valeurBrute === null) return { etat: 'absente', valeur: null }
+
+  try {
+    const valeur = JSON.parse(valeurBrute)
+    if (verifier(valeur)) return { etat: 'valide', valeur }
+  } catch {
+    // La valeur brute reste dans le stockage pour permettre sa récupération.
+  }
+  return { etat: 'corrompue', valeur: null }
 }
 
 export function profileStorageKey(profileId, type) {
@@ -19,34 +27,157 @@ export function profileStorageKey(profileId, type) {
   return `cavaluma:${profileId}:${type}`
 }
 
-export function migrateLegacyProfileData(profileId) {
-  if (!profileId) return
+const CLE_SUPPRESSION_PROFIL = 'cavaluma-suppression-profil'
 
-  const migrations = [
-    ['mes-exercices', 'cavaluma-mes-exercices', 'cavalog-mes-exercices'],
-    ['exercices-planifies', 'cavaluma-exercices-planifies', 'cavalog-exercices-planifies'],
-    ['notes-calendrier', 'cavaluma-notes-calendrier', 'cavalog-notes-calendrier'],
+export function lireSuppressionProfil() {
+  return lireDonnees(CLE_SUPPRESSION_PROFIL, (valeur) =>
+    valeur && typeof valeur === 'object' && !Array.isArray(valeur) &&
+    valeur.version === 1 && typeof valeur.profileId === 'string' &&
+    valeur.profileId.length > 0 && valeur.confirmation === valeur.profileId,
+  )
+}
+
+export function enregistrerSuppressionProfil(profileId) {
+  if (typeof profileId !== 'string' || !profileId) throw new Error('Profil invalide')
+  if (lireSuppressionProfil().etat !== 'absente') {
+    throw new Error('Une suppression existe déjà ou ne peut pas être lue')
+  }
+  const journal = JSON.stringify({ version: 1, profileId, confirmation: profileId })
+  localStorage.setItem(CLE_SUPPRESSION_PROFIL, journal)
+  if (localStorage.getItem(CLE_SUPPRESSION_PROFIL) !== journal) {
+    throw new Error('Vérification de la suppression impossible')
+  }
+}
+
+export function terminerSuppressionProfil(profileId) {
+  const journal = lireSuppressionProfil()
+  if (journal.etat !== 'valide' || journal.valeur.profileId !== profileId) {
+    throw new Error('Suppression en attente illisible ou différente')
+  }
+  localStorage.removeItem(CLE_SUPPRESSION_PROFIL)
+  if (localStorage.getItem(CLE_SUPPRESSION_PROFIL) !== null) {
+    throw new Error('Vérification de la fin de suppression impossible')
+  }
+}
+
+export function verifierExercices(exercices) {
+  const champsTexte = [
+    'titre', 'categorie', 'iconeNom', 'objectif', 'difficulte',
+    'duree', 'materiel', 'allure',
   ]
-
-  migrations.forEach(([type, nouvelleCleLegacy, ancienneCleLegacy]) => {
-    const cleProfil = profileStorageKey(profileId, type)
-    if (localStorage.getItem(cleProfil) !== null) return
-
-    const valeur = lireAvecMigration(nouvelleCleLegacy, ancienneCleLegacy)
-    if (valeur !== null) localStorage.setItem(cleProfil, valeur)
-    localStorage.removeItem(nouvelleCleLegacy)
-    localStorage.removeItem(ancienneCleLegacy)
+  return Array.isArray(exercices) && exercices.every((exercice) => {
+    if (!exercice || typeof exercice !== 'object' || Array.isArray(exercice)) return false
+    if (!champsTexte.every((champ) =>
+      exercice[champ] === undefined || typeof exercice[champ] === 'string' ||
+      (exercice[champ] === null && champ !== 'titre' && champ !== 'categorie')
+    )) return false
+    if (
+      exercice.deroulement !== undefined &&
+      exercice.deroulement !== null &&
+      typeof exercice.deroulement !== 'string' &&
+      !(Array.isArray(exercice.deroulement) && exercice.deroulement.every((etape) => typeof etape === 'string'))
+    ) return false
+    return exercice.date === undefined || exercice.date === null ||
+      typeof exercice.date === 'string' || typeof exercice.date === 'number'
   })
 }
 
+export function lireAnciennesDonneesGlobales() {
+  let presentes = false
+  try {
+    for (const type of ['mes-exercices', 'exercices-planifies', 'notes-calendrier']) {
+      for (const prefixe of ['cavaluma', 'cavalog']) {
+        if (localStorage.getItem(`${prefixe}-${type}`) !== null) presentes = true
+      }
+    }
+  } catch {
+    return presentes ? 'presentes-inaccessibles' : 'inaccessibles'
+  }
+  return presentes ? 'presentes' : 'absentes'
+}
+
+export function lireDonneesProfil(profileId, type, verifier, profilIndependant = false) {
+  const resultat = lireDonnees(profileStorageKey(profileId, type), verifier)
+  if (!profileId || resultat.etat !== 'absente') return resultat
+
+  try {
+    const ancienneCavaluma = localStorage.getItem(`cavaluma-${type}`)
+    const ancienneCavalog = localStorage.getItem(`cavalog-${type}`)
+    if ((ancienneCavaluma !== null || ancienneCavalog !== null) && profilIndependant !== true) {
+      return { etat: 'ancienne', valeur: null }
+    }
+  } catch {
+    return { etat: 'inaccessible', valeur: null }
+  }
+  return resultat
+}
+
+export function messageErreurLecture(etat) {
+  if (etat === 'ancienne') {
+    return 'Des données anciennes ne peuvent pas être attribuées automatiquement à ce profil. Elles ont été conservées.'
+  }
+  if (etat === 'corrompue') {
+    return 'Des données enregistrées sont illisibles. Elles ont été conservées et ne seront pas remplacées.'
+  }
+  if (etat === 'inaccessible') {
+    return 'Impossible de lire les données enregistrées. Elles ne seront pas remplacées.'
+  }
+  return ''
+}
+
+export function creerSauvegardeLocale({ cle, valeurInitiale, autorisee, preparer, signaler }) {
+  let valeur = valeurInitiale
+  let enEchec = false
+
+  function enregistrer() {
+    try {
+      const json = JSON.stringify(preparer(valeur))
+      if (typeof json !== 'string') throw new Error('Données non sérialisables')
+      localStorage.setItem(cle, json)
+      if (localStorage.getItem(cle) !== json) throw new Error('Vérification de la sauvegarde impossible')
+    } catch (error) {
+      if (!enEchec) {
+        enEchec = true
+        console.error('Impossible de sauvegarder les données locales.', error)
+        signaler(cle, enregistrer)
+      }
+      return false
+    }
+    if (enEchec) {
+      enEchec = false
+      signaler(cle, null)
+    }
+    return true
+  }
+
+  return {
+    get valeur() {
+      return valeur
+    },
+    modifier(modification) {
+      if (!cle || !autorisee) {
+        throw new Error('Sauvegarde interdite : données non disponibles')
+      }
+      const suivante = typeof modification === 'function' ? modification(valeur) : modification
+      if (Object.is(suivante, valeur)) return true
+      valeur = suivante
+      return enregistrer()
+    },
+  }
+}
+
 export function clearProfileData(profileId) {
-  if (!profileId) return
+  if (typeof profileId !== 'string' || !profileId) throw new Error('Profil invalide')
 
   ;[
     'mes-exercices',
     'exercices-planifies',
     'notes-calendrier',
   ].forEach((type) => {
-    localStorage.removeItem(profileStorageKey(profileId, type))
+    const cle = profileStorageKey(profileId, type)
+    localStorage.removeItem(cle)
+    if (localStorage.getItem(cle) !== null) {
+      throw new Error('Vérification de la suppression des données impossible')
+    }
   })
 }

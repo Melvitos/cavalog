@@ -4,6 +4,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
 import { Pause, Play, Trash2, X } from 'lucide-react'
 import { convertHeicToJpeg, isHeicFile } from '../imageUtils'
 import { ajouterMedia, enregistrerVignetteMedia, lireMedias, supprimerMedia } from '../mediaStorage'
+import { useRetourAndroid } from '../retourAndroid'
 
 const orientationMedias = registerPlugin('OrientationMedias')
 let changementOrientation = Promise.resolve()
@@ -323,8 +324,9 @@ function LecteurVideo({ media, actif, videoRef, onLoadedMetadata, onError, onErr
   )
 }
 
-function MediasCalendrier({ profileId, date }) {
+function MediasCalendrier({ profileId, date, retourActif }) {
   const [medias, setMedias] = useState([])
+  const [mediasDisponibles, setMediasDisponibles] = useState(false)
   const [chargement, setChargement] = useState(true)
   const [importEnCours, setImportEnCours] = useState(false)
   const [erreur, setErreur] = useState('')
@@ -342,6 +344,8 @@ function MediasCalendrier({ profileId, date }) {
   const balayageRef = useRef(null)
   const videoRef = useRef(null)
   const visionneuseOuverte = Boolean(mediaOuvert)
+
+  useRetourAndroid(retourActif && visionneuseOuverte, () => setMediaOuvertId(null), 30)
 
   useLayoutEffect(() => {
     const vignette = vignetteOuverteRef.current
@@ -400,11 +404,13 @@ function MediasCalendrier({ profileId, date }) {
             return { ...media, url }
           })
         setMedias(charges)
+        setMediasDisponibles(true)
         setChargement(false)
       }).catch((error) => {
         console.error('Impossible de charger les médias', error)
         if (actif && versionCourante === version) {
           setErreur('Impossible de charger les médias de cette journée.')
+          setMediasDisponibles(false)
           setChargement(false)
         }
       })
@@ -560,7 +566,15 @@ function MediasCalendrier({ profileId, date }) {
   return (
     <section className="calendrier__medias" aria-label="Médias du jour">
       <div className="calendrier__medias-entete">
-        <h3>Médias</h3>
+        <h3
+          aria-live="polite"
+          aria-label={mediasDisponibles
+            ? `${medias.length} média${medias.length === 1 ? '' : 's'} du jour`
+            : 'Médias du jour'}
+        >
+          <span aria-hidden="true">{mediasDisponibles ? medias.length : '–'}</span>{' '}
+          {mediasDisponibles && medias.length === 1 ? 'Média' : 'Médias'}
+        </h3>
         <label className={`calendrier__medias-ajouter ${chargement || importEnCours ? 'calendrier__medias-ajouter--inactif' : ''}`}>
           {importEnCours ? 'Import en cours…' : '+ Ajouter'}
           <input

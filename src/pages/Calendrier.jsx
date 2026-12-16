@@ -5,8 +5,9 @@ import SemaineJours from '../components/SemaineJours'
 import { getDebutSemaine, getJoursSemaine, memeJour } from '../components/semaineUtils'
 import MediasCalendrier from './MediasCalendrier'
 import { trouverIcone } from '../components/exerciseIcons'
-import { profileStorageKey } from '../storage'
+import { lireDonneesProfil, messageErreurLecture, profileStorageKey } from '../storage'
 import './Calendrier.css'
+import useSauvegardeLocale from '../useSauvegardeLocale'
 
 const LARGEUR_SUPPRESSION = 76
 
@@ -17,6 +18,10 @@ function Calendrier({
   exercicesPlanifies = [],
   mesExercices = [],
   profileId,
+  profilIndependant = false,
+  erreurExercices = '',
+  onSauvegarde,
+  retourActif,
 }) {
   const [dateActuelle, setDateActuelle] = useState(new Date())
   const [sensAnimation, setSensAnimation] = useState('')
@@ -28,37 +33,21 @@ function Calendrier({
   const noteRef = useRef(null)
   const contenuJourRef = useRef(null)
   const jourPrecedentRef = useRef(jourSelectionne)
-  const [notes, setNotes] = useState(() => {
-    try {
-      const cleProfil = profileStorageKey(profileId, 'notes-calendrier')
-      const notesSauvegardees = JSON.parse(
-        cleProfil ? localStorage.getItem(cleProfil) : null,
-      )
-      return (
-        notesSauvegardees &&
-        typeof notesSauvegardees === 'object' &&
-        !Array.isArray(notesSauvegardees)
-          ? notesSauvegardees
-          : {}
-      )
-    } catch {
-      return {}
-    }
+  const [lectureNotes] = useState(() => lireDonneesProfil(
+    profileId,
+    'notes-calendrier',
+    (valeur) => valeur && typeof valeur === 'object' &&
+      !Array.isArray(valeur) && Object.values(valeur).every((note) => typeof note === 'string'),
+    profilIndependant,
+  ))
+  const erreurNotes = messageErreurLecture(lectureNotes.etat)
+  const [notes, setNotes] = useSauvegardeLocale({
+    cle: profileStorageKey(profileId, 'notes-calendrier'),
+    autorisee: !erreurNotes,
+    signaler: onSauvegarde,
+    preparer: (valeur) => valeur,
+    valeurInitiale: lectureNotes.valeur ?? {},
   })
-
-  useEffect(() => {
-    const cleProfil = profileStorageKey(profileId, 'notes-calendrier')
-    if (!cleProfil) return
-
-    try {
-      localStorage.setItem(
-        cleProfil,
-        JSON.stringify(notes),
-      )
-    } catch {
-      console.warn('Impossible de sauvegarder les notes')
-    }
-  }, [notes, profileId])
 
   const cleDate = (date) =>
     `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
@@ -302,6 +291,8 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
         }`}
       >
         <div className="calendrier__fond-contenu" ref={contenuJourRef}>
+          {erreurExercices ? <p role="alert">{erreurExercices}</p> : (
+          <>
           {exercicesDuJour.length === 0 && (
             <button
               type="button"
@@ -409,14 +400,18 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
               })}
             </div>
           )}
+          </>
+          )}
 
           <section className="calendrier__note">
             <h3>Note</h3>
+            {erreurNotes && <p role="alert">{erreurNotes}</p>}
             <textarea
               ref={noteRef}
               aria-label="Note du jour"
-              placeholder="Écris ta note..."
+              placeholder={erreurNotes ? 'Note indisponible' : 'Écris ta note...'}
               value={noteSelectionnee}
+              disabled={Boolean(erreurNotes)}
               onChange={(event) => modifierNote(event.target.value)}
             />
           </section>
@@ -425,6 +420,7 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
               key={`${profileId}:${cleDate(jourSelectionne)}`}
               profileId={profileId}
               date={cleDate(jourSelectionne)}
+              retourActif={retourActif}
             />
           )}
         </div>
