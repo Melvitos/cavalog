@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import emailjs from '@emailjs/browser'
 import packageJson from '../../package.json'
+import { ErreurCapture, redimensionnerCapture } from './captureSignalement'
 import './Signalement.css'
 
 const SERVICE_ID = 'cavaluma_outlook'
@@ -31,37 +32,6 @@ function obtenirInformationsAppareil() {
   const hauteur = window.screen?.height || window.innerHeight
   const plateforme = navigator.platform || 'Plateforme inconnue'
   return `${plateforme} - ${navigator.userAgent} (${largeur}x${hauteur})`
-}
-
-function redimensionnerCapture(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file)
-    const image = new Image()
-
-    image.onload = () => {
-      const ratio = Math.min(1, 1280 / Math.max(image.width, image.height))
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.max(1, Math.round(image.width * ratio))
-      canvas.height = Math.max(1, Math.round(image.height * ratio))
-      const contexte = canvas.getContext('2d')
-
-      if (!contexte) {
-        URL.revokeObjectURL(url)
-        reject(new Error('Impossible de traiter la capture.'))
-        return
-      }
-
-      contexte.drawImage(image, 0, 0, canvas.width, canvas.height)
-      URL.revokeObjectURL(url)
-      resolve(canvas.toDataURL('image/jpeg', 0.75))
-    }
-
-    image.onerror = () => {
-      URL.revokeObjectURL(url)
-      reject(new Error('Cette capture est illisible.'))
-    }
-    image.src = url
-  })
 }
 
 function Signalement({ onRetour }) {
@@ -141,22 +111,22 @@ function Signalement({ onRetour }) {
     setEnvoiEnCours(true)
 
     try {
-      let screenshot = ''
-      if (capture) screenshot = await redimensionnerCapture(capture)
+      const parametres = {
+        type,
+        page,
+        description: description.trim(),
+        app_version: packageJson.version,
+        device: obtenirInformationsAppareil(),
+        date: new Date().toISOString(),
+        screenshot: '',
+        screenshot_name: capture?.name || '',
+      }
+      if (capture) parametres.screenshot = await redimensionnerCapture(capture, parametres)
 
       await emailjs.send(
         SERVICE_ID,
         TEMPLATE_ID,
-        {
-          type,
-          page,
-          description: description.trim(),
-          app_version: packageJson.version,
-          device: obtenirInformationsAppareil(),
-          date: new Date().toISOString(),
-          screenshot,
-          screenshot_name: capture?.name || '',
-        },
+        parametres,
         { publicKey: PUBLIC_KEY },
       )
 
@@ -166,8 +136,14 @@ function Signalement({ onRetour }) {
       setPage('')
       setDescription('')
       supprimerCapture()
-    } catch {
-      setErreur('Impossible d’envoyer le signalement. Vérifiez votre connexion puis réessayez.')
+    } catch (error) {
+      if (error instanceof ErreurCapture) {
+        setErreur(error.message)
+      } else if (error?.status === 413) {
+        setErreur('Le signalement est trop volumineux. Réduisez la description ou retirez la capture.')
+      } else {
+        setErreur('Impossible d’envoyer le signalement. Vérifiez votre connexion puis réessayez.')
+      }
     } finally {
       setEnvoiEnCours(false)
     }

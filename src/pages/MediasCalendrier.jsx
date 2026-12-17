@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { Pause, Play, Trash2, X } from 'lucide-react'
+import { Pause, Play, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { convertHeicToJpeg, isHeicFile } from '../imageUtils'
 import { ajouterMedia, enregistrerVignetteMedia, lireMedias, supprimerMedia } from '../mediaStorage'
 import { useRetourAndroid } from '../retourAndroid'
+import { limiterPositionMedia, positionZoomMedia } from './zoomMedias'
 
 const orientationMedias = registerPlugin('OrientationMedias')
 let changementOrientation = Promise.resolve()
@@ -334,6 +335,7 @@ function MediasCalendrier({ profileId, date, retourActif }) {
   const [mediaOuvertId, setMediaOuvertId] = useState(null)
   const [decalage, setDecalage] = useState(0)
   const [glissementActif, setGlissementActif] = useState(false)
+  const [zoomImage, setZoomImage] = useState({ echelle: 1, x: 0, y: 0 })
   const indexMediaOuvert = medias.findIndex((media) => media.id === mediaOuvertId)
   const mediaOuvert = medias[indexMediaOuvert]
   const urlsRef = useRef(new Set())
@@ -342,6 +344,9 @@ function MediasCalendrier({ profileId, date, retourActif }) {
   const visionneuseRef = useRef(null)
   const vignetteOuverteRef = useRef(null)
   const balayageRef = useRef(null)
+  const gesteImageRef = useRef(null)
+  const zoomImageRef = useRef({ echelle: 1, x: 0, y: 0 })
+  const fenetreRef = useRef(null)
   const videoRef = useRef(null)
   const visionneuseOuverte = Boolean(mediaOuvert)
 
@@ -452,6 +457,24 @@ function MediasCalendrier({ profileId, date, retourActif }) {
     }
   }, [visionneuseOuverte])
 
+  useEffect(() => {
+    if (!visionneuseOuverte) return
+    function ajusterPosition() {
+      const fenetre = fenetreRef.current
+      const image = fenetre?.querySelector('.calendrier__media-slide[aria-hidden="false"] img')
+      if (!fenetre || !image) return
+      const actuel = zoomImageRef.current
+      const position = limiterPositionMedia(actuel, actuel.echelle, fenetre.getBoundingClientRect(), {
+        largeur: image.naturalWidth,
+        hauteur: image.naturalHeight,
+      })
+      zoomImageRef.current = { echelle: actuel.echelle, ...position }
+      setZoomImage(zoomImageRef.current)
+    }
+    window.addEventListener('resize', ajusterPosition)
+    return () => window.removeEventListener('resize', ajusterPosition)
+  }, [visionneuseOuverte])
+
   function naviguerMedia(direction) {
     const suivant = medias[indexMediaOuvert + direction]
     if (!suivant) return
@@ -463,7 +486,67 @@ function MediasCalendrier({ profileId, date, retourActif }) {
       videoRef.current.currentTime = 0
     }
     setErreur(videosIllisibles.includes(suivant.id) ? 'Cette vidéo ne peut pas être lue sur cet appareil.' : '')
+    reinitialiserZoom()
     setMediaOuvertId(suivant.id)
+  }
+
+  function appliquerZoom(valeur) {
+    zoomImageRef.current = valeur
+    setZoomImage(valeur)
+  }
+
+  function reinitialiserZoom() {
+    gesteImageRef.current = null
+    appliquerZoom({ echelle: 1, x: 0, y: 0 })
+  }
+
+  function dimensionsImage() {
+    const fenetre = fenetreRef.current
+    const image = fenetre?.querySelector('.calendrier__media-slide[aria-hidden="false"] img')
+    if (!fenetre || !image) return null
+    return {
+      fenetre: fenetre.getBoundingClientRect(),
+      image: { largeur: image.naturalWidth, hauteur: image.naturalHeight },
+    }
+  }
+
+  function zoomer(echelle, depart, arrivee = depart, initial = zoomImageRef.current) {
+    const dimensions = dimensionsImage()
+    if (!dimensions) return
+    const zoom = Math.max(1, Math.min(4, echelle))
+    const position = positionZoomMedia(initial, initial.echelle, zoom, depart, arrivee, dimensions.fenetre, dimensions.image)
+    appliquerZoom({ echelle: zoom, ...position })
+  }
+
+  function zoomerAuCentre(delta) {
+    const dimensions = dimensionsImage()
+    if (!dimensions) return
+    const { fenetre } = dimensions
+    const centre = { x: fenetre.left + fenetre.width / 2, y: fenetre.top + fenetre.height / 2 }
+    zoomer(zoomImageRef.current.echelle + delta, centre)
+  }
+
+  function commencerDeplacementImage(x, y) {
+    gesteImageRef.current = { type: 'deplacement', x, y, initial: zoomImageRef.current }
+  }
+
+  function deplacerImage(x, y) {
+    const geste = gesteImageRef.current
+    const dimensions = dimensionsImage()
+    if (geste?.type !== 'deplacement' || !dimensions) return
+    const position = limiterPositionMedia({
+      x: geste.initial.x + x - geste.x,
+      y: geste.initial.y + y - geste.y,
+    }, geste.initial.echelle, dimensions.fenetre, dimensions.image)
+    appliquerZoom({ echelle: geste.initial.echelle, ...position })
+  }
+
+  function pointsPincement(touches) {
+    const [a, b] = touches
+    return {
+      centre: { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 },
+      distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+    }
   }
 
   function commencerBalayage(x, y, cible) {
@@ -608,6 +691,7 @@ function MediasCalendrier({ profileId, date, retourActif }) {
               balayageRef.current = null
               setGlissementActif(false)
               setDecalage(0)
+              reinitialiserZoom()
               setMediaOuvertId(element.id)
             }}
             onSupprimer={retirer}
@@ -622,13 +706,29 @@ function MediasCalendrier({ profileId, date, retourActif }) {
           aria-modal="true"
           aria-label={mediaOuvert.nom}
           onKeyDown={(event) => {
+            const directions = {
+              ArrowLeft: [-40, 0],
+              ArrowRight: [40, 0],
+              ArrowUp: [0, -40],
+              ArrowDown: [0, 40],
+            }
+            if (event.target.tagName === 'IMG' && zoomImageRef.current.echelle > 1 && directions[event.key]) {
+              event.preventDefault()
+              const dimensions = dimensionsImage()
+              if (!dimensions) return
+              const actuel = zoomImageRef.current
+              const [x, y] = directions[event.key]
+              const position = limiterPositionMedia({ x: actuel.x + x, y: actuel.y + y }, actuel.echelle, dimensions.fenetre, dimensions.image)
+              appliquerZoom({ echelle: actuel.echelle, ...position })
+              return
+            }
             if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && event.target.tagName !== 'INPUT') {
               event.preventDefault()
               naviguerMedia(event.key === 'ArrowLeft' ? -1 : 1)
               return
             }
             if (event.key !== 'Tab') return
-            const elements = Array.from(event.currentTarget.querySelectorAll('button, input:not([disabled])'))
+            const elements = Array.from(event.currentTarget.querySelectorAll('button:not([disabled]), input:not([disabled]), img[tabindex="0"]'))
             const premier = elements[0]
             const dernier = elements[elements.length - 1]
             if (event.shiftKey && document.activeElement === premier) {
@@ -641,6 +741,16 @@ function MediasCalendrier({ profileId, date, retourActif }) {
           }}
         >
           <div className="calendrier__media-actions">
+            {mediaOuvert.type === 'image' && (
+              <>
+                <button type="button" onClick={() => zoomerAuCentre(-0.5)} disabled={zoomImage.echelle <= 1} aria-label="Dézoomer la photo">
+                  <ZoomOut size={22} />
+                </button>
+                <button type="button" onClick={() => zoomerAuCentre(0.5)} disabled={zoomImage.echelle >= 4} aria-label="Zoomer la photo">
+                  <ZoomIn size={22} />
+                </button>
+              </>
+            )}
             <button type="button" className="calendrier__media-supprimer" onClick={() => retirer(mediaOuvert)} aria-label="Retirer ce média">
               <Trash2 size={22} />
             </button>
@@ -654,8 +764,19 @@ function MediasCalendrier({ profileId, date, retourActif }) {
             </p>
           )}
           <div
-            className="calendrier__media-fenetre"
+            ref={fenetreRef}
+            className={`calendrier__media-fenetre${mediaOuvert.type === 'image' ? ' calendrier__media-fenetre--image' : ''}`}
             onTouchStart={(event) => {
+              if (mediaOuvert.type === 'image' && event.touches.length >= 2) {
+                terminerBalayage(0, true)
+                gesteImageRef.current = { type: 'pincement', ...pointsPincement(event.touches), initial: zoomImageRef.current }
+                return
+              }
+              if (mediaOuvert.type === 'image' && zoomImageRef.current.echelle > 1 && event.touches.length === 1) {
+                terminerBalayage(0, true)
+                commencerDeplacementImage(event.touches[0].clientX, event.touches[0].clientY)
+                return
+              }
               if (event.touches.length !== 1) {
                 terminerBalayage(0, true)
                 return
@@ -664,29 +785,69 @@ function MediasCalendrier({ profileId, date, retourActif }) {
               commencerBalayage(toucher.clientX, toucher.clientY, event.target)
             }}
             onTouchMove={(event) => {
+              const geste = gesteImageRef.current
+              if (geste?.type === 'pincement' && event.touches.length >= 2) {
+                const points = pointsPincement(event.touches)
+                if (geste.distance) zoomer(geste.initial.echelle * points.distance / geste.distance, geste.centre, points.centre, geste.initial)
+                return
+              }
+              if (geste && event.touches.length === 1) {
+                deplacerImage(event.touches[0].clientX, event.touches[0].clientY)
+                return
+              }
               if (event.touches.length !== 1) {
                 terminerBalayage(0, true)
                 return
               }
               deplacerBalayage(event.touches[0].clientX, event.touches[0].clientY)
             }}
-            onTouchEnd={(event) => terminerBalayage(event.changedTouches[0].clientX)}
-            onTouchCancel={() => terminerBalayage(0, true)}
+            onTouchEnd={(event) => {
+              if (gesteImageRef.current) {
+                if (event.touches.length === 1 && zoomImageRef.current.echelle > 1) {
+                  commencerDeplacementImage(event.touches[0].clientX, event.touches[0].clientY)
+                } else if (event.touches.length === 0) {
+                  gesteImageRef.current = null
+                } else {
+                  gesteImageRef.current = { type: 'attente' }
+                }
+                return
+              }
+              terminerBalayage(event.changedTouches[0].clientX)
+            }}
+            onTouchCancel={() => {
+              gesteImageRef.current = null
+              terminerBalayage(0, true)
+            }}
             onPointerDown={(event) => {
               if (event.pointerType === 'mouse' && event.button === 0) {
+                if (mediaOuvert.type === 'image' && zoomImageRef.current.echelle > 1) {
+                  commencerDeplacementImage(event.clientX, event.clientY)
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                  return
+                }
                 commencerBalayage(event.clientX, event.clientY, event.target)
               }
             }}
             onPointerMove={(event) => {
+              if (event.pointerType === 'mouse' && gesteImageRef.current?.type === 'deplacement') {
+                deplacerImage(event.clientX, event.clientY)
+                return
+              }
               if (event.pointerType !== 'mouse' || !balayageRef.current) return
               deplacerBalayage(event.clientX, event.clientY)
               if (balayageRef.current?.horizontal) event.currentTarget.setPointerCapture(event.pointerId)
             }}
             onPointerUp={(event) => {
-              if (event.pointerType === 'mouse') terminerBalayage(event.clientX)
+              if (event.pointerType === 'mouse') {
+                if (gesteImageRef.current) gesteImageRef.current = null
+                else terminerBalayage(event.clientX)
+              }
             }}
             onPointerCancel={(event) => {
-              if (event.pointerType === 'mouse') terminerBalayage(0, true)
+              if (event.pointerType === 'mouse') {
+                gesteImageRef.current = null
+                terminerBalayage(0, true)
+              }
             }}
           >
             <div
@@ -715,7 +876,14 @@ function MediasCalendrier({ profileId, date, retourActif }) {
                         onErreurLecture={(message = 'Cette vidéo ne peut pas être lue sur cet appareil.') => setErreur(message)}
                       />
                     ) : (
-                      <img src={media.url} alt={media.nom} draggable="false" />
+                      <img
+                        src={media.url}
+                        alt={media.nom}
+                        aria-label={`${media.nom}. Une fois zoomée, déplace la photo avec les flèches du clavier.`}
+                        tabIndex={actif ? 0 : -1}
+                        draggable="false"
+                        style={actif ? { transform: `translate3d(${zoomImage.x}px, ${zoomImage.y}px, 0) scale(${zoomImage.echelle})` } : undefined}
+                      />
                     ))}
                   </div>
                 )

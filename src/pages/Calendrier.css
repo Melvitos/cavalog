@@ -633,6 +633,10 @@
   overflow: hidden;
 }
 
+.calendrier__media-fenetre--image {
+  touch-action: none;
+}
+
 .calendrier__media-piste {
   display: flex;
   width: 100%;
@@ -662,7 +666,6 @@
 }
 
 .calendrier__media-slide img {
-  touch-action: pan-y;
   user-select: none;
 }
 
@@ -737,6 +740,11 @@
   background: #E9E3D5;
   color: #424D78;
   cursor: pointer;
+}
+
+.calendrier__media-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .calendrier__media-actions .calendrier__media-supprimer {
