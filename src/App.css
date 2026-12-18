@@ -736,9 +736,10 @@ main {
 
 .bouton-signaler-profil {
   position: absolute;
-  bottom: 20px;
+  top: calc(var(--app-height, 100vh) - 20px);
   left: 0;
   right: 0;
+  transform: translateY(-100%);
   z-index: 20;
   width: max-content;
   margin-inline: auto;
@@ -751,6 +752,44 @@ main {
   font: 800 14px 'Nunito', sans-serif;
   box-shadow: 0 3px 8px rgba(52, 70, 83, 0.18);
   cursor: pointer;
+}
+
+.actions-sauvegarde {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  gap: 8px;
+}
+
+.actions-sauvegarde button {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: #E9E3D5;
+  color: #344653;
+  font: 800 clamp(11px, 3.2vw, 14px) 'Nunito', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.actions-sauvegarde button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.transfert-en-cours {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(52, 70, 83, 0.94);
+  color: #fff;
+  font: 800 16px 'Nunito', sans-serif;
+  text-align: center;
 }
 
 .editing-backdrop {

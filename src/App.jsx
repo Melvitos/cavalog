@@ -10,6 +10,7 @@ import {
   lireSuppressionProfil,
   messageErreurLecture,
   terminerSuppressionProfil,
+  verifierProfils,
 } from './storage'
 import { convertHeicToJpeg, isHeicFile } from './imageUtils'
 import { supprimerMediasProfil } from './mediaStorage'
@@ -17,6 +18,10 @@ import RecadrageProfil from './components/RecadrageProfil'
 import Signalement from './pages/Signalement'
 import useSauvegardeLocale from './useSauvegardeLocale'
 import { ecouterRetourAndroid, executerRetourAndroid, useRetourAndroid } from './retourAndroid'
+import { exporterProfil, importerProfil, lireSauvegarde } from './sauvegardeProfil'
+import { enregistrerFichier } from './fichierSauvegarde'
+import iconeGalerie from '../public/icons/galerie.svg?inline'
+import iconeCrayon from '../public/icons/crayon.svg?inline'
 
 const MAX_PROFILE_NAME_LENGTH = 35
 
@@ -83,24 +88,39 @@ function updateProfileScales(list) {
   })
 }
 
+function trouverProfilCentre(list) {
+  if (!list) return null
+  const centre = list.getBoundingClientRect().left + list.clientWidth / 2
+  return Array.from(list.querySelectorAll('.profile-item')).reduce((proche, item) => {
+    const rect = item.getBoundingClientRect()
+    const distance = Math.abs(rect.left + rect.width / 2 - centre)
+    return !proche || distance < proche.distance ? { item, distance } : proche
+  }, null)?.item ?? null
+}
+
+function normaliserProfil(profile) {
+  return {
+    ...profile,
+    name: typeof profile.name === 'string' ? profile.name : 'Cheval',
+    imageUrl: typeof profile.imageUrl === 'string' ? profile.imageUrl : '',
+    race: typeof profile.race === 'string' ? profile.race : '',
+    age: typeof profile.age === 'string' ? profile.age : '',
+    taille: typeof profile.taille === 'string' ? profile.taille : '',
+    robe: typeof profile.robe === 'string' ? profile.robe : '',
+    poids: typeof profile.poids === 'string' ? profile.poids : '',
+    contacts: typeof profile.contacts === 'string' ? profile.contacts : '',
+    antecedentsMedicaux:
+      typeof profile.antecedentsMedicaux === 'string' ? profile.antecedentsMedicaux : '',
+    maladies: typeof profile.maladies === 'string' ? profile.maladies : '',
+  }
+}
+
 // MOTS-CLÉS : profils, événements, interface principale.
 function App() {
   // MOTS-CLÉS : profils affichés, messages d'erreur, modale.
   const [lectureProfils] = useState(() => lireDonnees(
     'cavaluma-profils',
-    (saved) => {
-      if (!Array.isArray(saved)) return false
-      const ids = new Set()
-      return saved.every((profile) => {
-        if (!profile || typeof profile !== 'object' || Array.isArray(profile)) return false
-        if (typeof profile.id !== 'string' || !profile.id || ids.has(profile.id)) return false
-        ids.add(profile.id)
-        return [
-          'name', 'imageUrl', 'race', 'age', 'taille', 'robe', 'poids',
-          'contacts', 'antecedentsMedicaux', 'maladies', 'dateNaissance',
-        ].every((field) => profile[field] === undefined || typeof profile[field] === 'string')
-      })
-    },
+    verifierProfils,
     ['cavalog-profils'],
   ))
   const [suppression, setSuppression] = useState(lireSuppressionProfil)
@@ -114,27 +134,12 @@ function App() {
     else sauvegardesEnEchecRef.current.delete(cle)
     setNombreSauvegardesEnEchec(sauvegardesEnEchecRef.current.size)
   }, [])
-  const [profiles, setProfiles] = useSauvegardeLocale({
+  const [profiles, setProfiles, adopterProfils] = useSauvegardeLocale({
     cle: 'cavaluma-profils',
     autorisee: !messageErreurLecture(lectureProfils.etat),
     signaler: signalerSauvegarde,
     preparer: (valeur) => valeur,
-    valeurInitiale: (lectureProfils.valeur ?? []).map((profile) => ({
-      ...profile,
-      name: typeof profile.name === 'string' ? profile.name : 'Cheval',
-      imageUrl: typeof profile.imageUrl === 'string' ? profile.imageUrl : '',
-      race: typeof profile.race === 'string' ? profile.race : '',
-      age: typeof profile.age === 'string' ? profile.age : '',
-      taille: typeof profile.taille === 'string' ? profile.taille : '',
-      robe: typeof profile.robe === 'string' ? profile.robe : '',
-      poids: typeof profile.poids === 'string' ? profile.poids : '',
-      contacts: typeof profile.contacts === 'string' ? profile.contacts : '',
-      antecedentsMedicaux:
-        typeof profile.antecedentsMedicaux === 'string'
-          ? profile.antecedentsMedicaux
-          : '',
-      maladies: typeof profile.maladies === 'string' ? profile.maladies : '',
-    })),
+    valeurInitiale: (lectureProfils.valeur ?? []).map(normaliserProfil),
   })
   const [selectedProfile, setSelectedProfile] = useState(null)
   const [currentPage, setCurrentPage] = useState('profils')
@@ -149,6 +154,10 @@ function App() {
   const [newProfileName, setNewProfileName] = useState('')
   const [addProfileError, setAddProfileError] = useState('')
   const [imageToCrop, setImageToCrop] = useState(null)
+  const [transfertEnCours, setTransfertEnCours] = useState(false)
+  const [erreurSynchronisation, setErreurSynchronisation] = useState(false)
+  const transfertActifRef = useRef(false)
+  const importInputRef = useRef(null)
 
   const fileInputRef = useRef(null)
   const profileListRef = useRef(null)
@@ -181,7 +190,7 @@ function App() {
   }, [])
 
   useRetourAndroid(
-    signalementOuvert || (currentPage === 'profils' && (imageToCrop || isAddDialogOpen || isEditing)),
+    signalementOuvert || imageToCrop || (currentPage === 'profils' && (isAddDialogOpen || isEditing)),
     () => {
       if (signalementOuvert) setSignalementOuvert(false)
       else if (imageToCrop) setImageToCrop(null)
@@ -190,6 +199,7 @@ function App() {
     },
     100,
   )
+  useRetourAndroid(transfertEnCours, () => {}, 1000)
 
   useEffect(() => () => {
     if (imageToCrop) URL.revokeObjectURL(imageToCrop.url)
@@ -248,6 +258,14 @@ function App() {
     input.click()
   }
 
+  function changerPhotoProfil() {
+    if (!selectedProfile) return
+    setError('')
+    pendingProfileNameRef.current = ''
+    pendingProfileImageTargetRef.current = selectedProfile.id
+    openImagePicker()
+  }
+
   // MOTS-CLÉS : validation image, création du profil, nom du cheval.
   async function handleImageSelection(event) {
     const input = event.currentTarget
@@ -301,12 +319,16 @@ function App() {
 
   function handleCropConfirm(imageUrl) {
     if (imageToCrop.targetProfileId) {
+      const targetProfileId = imageToCrop.targetProfileId
       setProfiles((currentProfiles) =>
         currentProfiles.map((profile) =>
-          profile.id === imageToCrop.targetProfileId
+          profile.id === targetProfileId
             ? { ...profile, imageUrl }
             : profile,
         ),
+      )
+      setSelectedProfile((profile) =>
+        profile?.id === targetProfileId ? { ...profile, imageUrl } : profile,
       )
     } else {
       setProfiles((currentProfiles) => [
@@ -370,21 +392,11 @@ function App() {
 
     const listCenter =
       list.getBoundingClientRect().left + list.clientWidth / 2
-    const centeredItem = Array.from(
-      list.querySelectorAll('.profile-item'),
-    ).reduce((closest, item) => {
-      const rect = item.getBoundingClientRect()
-      const distance = Math.abs(
-        rect.left + rect.width / 2 - listCenter,
-      )
-      return !closest || distance < closest.distance
-        ? { item, distance }
-        : closest
-    }, null)
+    const centeredItem = trouverProfilCentre(list)
 
     if (!centeredItem) return
 
-    const itemRect = centeredItem.item.getBoundingClientRect()
+    const itemRect = centeredItem.getBoundingClientRect()
     const itemCenter = itemRect.left + itemRect.width / 2
     const centerOffset = itemCenter - listCenter
 
@@ -606,6 +618,103 @@ function App() {
     }))
   }
 
+  async function exporterDonnees() {
+    if (transfertActifRef.current) return
+    if (sauvegardesEnEchecRef.current.size) {
+      window.alert('Enregistre d’abord les modifications en attente avant d’exporter.')
+      return
+    }
+    const id = trouverProfilCentre(profileListRef.current)?.dataset.profileId
+    const profil = profiles.find((item) => item.id === id)
+    if (!profil) {
+      window.alert('Centre un profil pour exporter ses données.')
+      return
+    }
+    if (!window.confirm(`Exporter les données du profil « ${profil.name} » ?`)) return
+    transfertActifRef.current = true
+    setTransfertEnCours(true)
+    try {
+      const blob = await exporterProfil(profil)
+      const nom = `cavaluma-profil-${new Date().toISOString().slice(0, 10)}.json`
+      const enregistre = await enregistrerFichier(blob, nom)
+      if (enregistre) window.alert('La sauvegarde a été créée ou son téléchargement a été lancé.')
+    } catch (error) {
+      console.error('Impossible d’exporter le profil', error)
+      window.alert('Export impossible. Vérifie l’espace disponible et les données du profil : les données anciennes non attribuées ou illisibles ne peuvent pas être exportées. Un fichier incomplet a pu être créé.')
+    } finally {
+      transfertActifRef.current = false
+      setTransfertEnCours(false)
+    }
+  }
+
+  function ouvrirImport() {
+    if (transfertActifRef.current) return
+    if (sauvegardesEnEchecRef.current.size) {
+      window.alert('Enregistre d’abord les modifications en attente avant d’importer.')
+      return
+    }
+    importInputRef.current?.click()
+  }
+
+  function synchroniserProfils() {
+    const lecture = lireDonnees('cavaluma-profils', verifierProfils, ['cavalog-profils'])
+    if (lecture.etat === 'absente' && profiles.length === 0) {
+      adopterProfils([])
+    } else if (lecture.etat === 'valide') {
+      adopterProfils(lecture.valeur.map(normaliserProfil))
+    } else {
+      throw new Error('Impossible de relire la liste des profils')
+    }
+    setErreurSynchronisation(false)
+  }
+
+  async function importerDonnees(event) {
+    const fichier = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!fichier || transfertActifRef.current) return
+    transfertActifRef.current = true
+    setTransfertEnCours(true)
+    try {
+      const sauvegarde = lireSauvegarde(await fichier.text())
+      const profil = await importerProfil(sauvegarde, profiles)
+      adopterProfils([...profiles, normaliserProfil(profil)])
+      window.alert('Profil importé. Il apparaît dans la liste des profils.')
+    } catch (error) {
+      console.error('Impossible d’importer le profil', error)
+      try {
+        synchroniserProfils()
+        window.alert('L’import n’a pas pu être vérifié. Vérifie le fichier et l’espace disponible, puis consulte la liste des profils avant de réessayer.')
+      } catch (synchronisation) {
+        console.error('Impossible de synchroniser les profils après l’import', synchronisation)
+        setErreurSynchronisation(true)
+      }
+    } finally {
+      transfertActifRef.current = false
+      setTransfertEnCours(false)
+    }
+  }
+
+  if (erreurSynchronisation) {
+    return (
+      <main className="page-profils">
+        <div className="profile-error" role="alert">
+          <p>Impossible de vérifier les profils après l’import. Les données sont conservées et les modifications sont bloquées.</p>
+          <button type="button" onClick={() => {
+            try {
+              synchroniserProfils()
+              window.alert('Liste des profils récupérée. Vérifie si le profil importé est présent avant de réessayer.')
+            } catch (error) {
+              console.error('Impossible de synchroniser les profils', error)
+              window.alert('La lecture des profils reste impossible. Réessaie.')
+            }
+          }}>
+            Réessayer
+          </button>
+        </div>
+      </main>
+    )
+  }
+
   if (messageErreurLecture(lectureProfils.etat)) {
     return (
       <main className="page-profils">
@@ -642,6 +751,19 @@ function App() {
 
   return (
     <>
+      <input
+        ref={importInputRef}
+        className="profile-image-input"
+        type="file"
+        accept=".json,application/json"
+        aria-label="Choisir une sauvegarde Cavaluma"
+        onChange={importerDonnees}
+      />
+      {transfertEnCours && (
+        <div className="transfert-en-cours" role="status" aria-live="polite">
+          Transfert des données en cours… Ne ferme pas l’application.
+        </div>
+      )}
       {nombreSauvegardesEnEchec > 0 && (
         <div className="alerte-sauvegarde" role="alert">
           <p>Des modifications ne sont pas enregistrées. Garde l’application ouverte et réessaie.</p>
@@ -652,7 +774,7 @@ function App() {
           </button>
         </div>
       )}
-      <div className="conteneur-page-accueil">
+      <div className="conteneur-page-accueil" inert={transfertEnCours || undefined}>
         <Accueil
           key={selectedProfile?.id ?? 'aucun-profil'}
           retourActif={currentPage === 'page-accueil' && !signalementOuvert &&
@@ -662,6 +784,8 @@ function App() {
             if (!sauvegardesEnEchecRef.current.size) setCurrentPage(page)
           }}
           onUpdateProfile={updateSelectedProfile}
+          onChangerPhotoProfil={changerPhotoProfil}
+          erreurPhotoProfil={currentPage === 'page-accueil' ? error : ''}
           onSauvegarde={signalerSauvegarde}
           maxProfileNameLength={MAX_PROFILE_NAME_LENGTH}
           onNameLimitReached={showProfileNameLimitFeedback}
@@ -670,6 +794,7 @@ function App() {
 
       {/* Sélection des profils, au premier plan. */}
       <main
+        inert={transfertEnCours || undefined}
         className={`page-profils ${
           currentPage === 'page-accueil' ? 'page-profils--sortie' : ''
         }`}
@@ -762,7 +887,7 @@ function App() {
                   }`}
                   aria-hidden="true"
                 >
-                  <img src="/icons/galerie.svg" alt="" />
+                  <img src={iconeGalerie} alt="" />
                 </span>
               </button>
 
@@ -870,6 +995,15 @@ function App() {
           </button>
         </div>
 
+        <div className="actions-sauvegarde">
+          <button type="button" disabled={isEditing || profiles.length === 0} onClick={exporterDonnees}>
+            Exporter les données
+          </button>
+          <button type="button" disabled={isEditing} onClick={ouvrirImport}>
+            Importer les données
+          </button>
+        </div>
+
         <button
           className="bouton-signaler-profil"
           type="button"
@@ -898,23 +1032,11 @@ function App() {
                 if (!list) return
                 editingScrollLeftRef.current = list.scrollLeft
 
-                const listCenter =
-                  list.getBoundingClientRect().left + list.clientWidth / 2
-                const centeredItem = Array.from(
-                  list.querySelectorAll('.profile-item'),
-                ).reduce((closest, item) => {
-                  const rect = item.getBoundingClientRect()
-                  const distance = Math.abs(
-                    rect.left + rect.width / 2 - listCenter,
-                  )
-                  return !closest || distance < closest.distance
-                    ? { item, distance }
-                    : closest
-                }, null)
+                const centeredItem = trouverProfilCentre(list)
 
                 if (!centeredItem) return
 
-                const profileId = centeredItem.item.dataset.profileId
+                const profileId = centeredItem.dataset.profileId
                 const profileToEdit = profiles.find(
                   (profile) => profile.id === profileId,
                 )
@@ -933,7 +1055,7 @@ function App() {
               <span className="icone-croix">x</span>
             ) : (
               <img
-                src="/icons/crayon.svg"
+                src={iconeCrayon}
                 alt=""
                 className="icone-crayon"
               />
@@ -1019,7 +1141,7 @@ function App() {
             </form>
           </div>
         )}
-        {imageToCrop && (
+        {imageToCrop && currentPage === 'profils' && (
           <RecadrageProfil
             image={imageToCrop}
             onAnnuler={() => setImageToCrop(null)}
@@ -1028,6 +1150,13 @@ function App() {
         )}
       </main>
 
+      {imageToCrop && currentPage === 'page-accueil' && (
+        <RecadrageProfil
+          image={imageToCrop}
+          onAnnuler={() => setImageToCrop(null)}
+          onValider={handleCropConfirm}
+        />
+      )}
       {signalementOuvert && (
         <Signalement onRetour={() => setSignalementOuvert(false)} />
       )}

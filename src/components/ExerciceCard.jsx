@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { trouverNomIcone } from './exerciseIcons'
 import './ExerciceCard.css'
+import flecheDroite from '../../public/icons/arrow-right.svg?inline'
 
 function ExerciceCard({
   id,
@@ -107,7 +108,7 @@ function ExerciceCard({
   {modeAjoutCalendrier ? (
     <span className="exercice-card__ajouter">+</span>
   ) : (
-    <img src="/icons/arrow-right.svg" alt="" draggable="false" />
+    <img src={flecheDroite} alt="" draggable="false" />
   )}
 </button>
     </div>

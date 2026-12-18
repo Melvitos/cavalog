@@ -502,18 +502,18 @@
 
 /* Fichiers SVG */
 .icone-accueil {
-  mask-image: url('/icons/accueil.svg');
-  -webkit-mask-image: url('/icons/accueil.svg');
+  mask-image: url('../../public/icons/accueil.svg?inline');
+  -webkit-mask-image: url('../../public/icons/accueil.svg?inline');
 }
 
 .icone-calendrier {
-  mask-image: url('/icons/calendrier.svg');
-  -webkit-mask-image: url('/icons/calendrier.svg');
+  mask-image: url('../../public/icons/calendrier.svg?inline');
+  -webkit-mask-image: url('../../public/icons/calendrier.svg?inline');
 }
 
 .icone-exercices {
-  mask-image: url('/icons/exercices.svg');
-  -webkit-mask-image: url('/icons/exercices.svg');
+  mask-image: url('../../public/icons/exercices.svg?inline');
+  -webkit-mask-image: url('../../public/icons/exercices.svg?inline');
 }
 
 /* Conteneur des deux écrans */

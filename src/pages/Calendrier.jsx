@@ -5,9 +5,10 @@ import SemaineJours from '../components/SemaineJours'
 import { getDebutSemaine, getJoursSemaine, memeJour } from '../components/semaineUtils'
 import MediasCalendrier from './MediasCalendrier'
 import { trouverIcone } from '../components/exerciseIcons'
-import { lireDonneesProfil, messageErreurLecture, profileStorageKey } from '../storage'
+import { lireDonneesProfil, messageErreurLecture, profileStorageKey, verifierNotes } from '../storage'
 import './Calendrier.css'
 import useSauvegardeLocale from '../useSauvegardeLocale'
+import flecheDroite from '../../public/icons/arrow-right.svg?inline'
 
 const LARGEUR_SUPPRESSION = 76
 
@@ -36,8 +37,7 @@ function Calendrier({
   const [lectureNotes] = useState(() => lireDonneesProfil(
     profileId,
     'notes-calendrier',
-    (valeur) => valeur && typeof valeur === 'object' &&
-      !Array.isArray(valeur) && Object.values(valeur).every((note) => typeof note === 'string'),
+    verifierNotes,
     profilIndependant,
   ))
   const erreurNotes = messageErreurLecture(lectureNotes.etat)
@@ -225,7 +225,7 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
             className="barre-semaine__fleche barre-semaine__fleche--gauche"
             onClick={() => changerSemaine(-1)}
           >
-            <img src="/icons/arrow-right.svg" alt="Semaine précédente" />
+            <img src={flecheDroite} alt="Semaine précédente" />
           </button>
 
           <label className="barre-semaine__dates">
@@ -262,7 +262,7 @@ const exercicesDuJour = exercicesPlanifies.filter((exercice) => {
             className="barre-semaine__fleche barre-semaine__fleche--droite"
             onClick={() => changerSemaine(1)}
           >
-            <img src="/icons/arrow-right.svg" alt="Semaine suivante" />
+            <img src={flecheDroite} alt="Semaine suivante" />
           </button>
         </div>
         <button

@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import flecheDroite from '../../public/icons/arrow-right.svg?inline'
+import iconeCrayon from '../../public/icons/crayon.svg?inline'
 import {
   Activity,
   AlignHorizontalSpaceAround,
@@ -7,6 +9,7 @@ import {
   Brain,
   Circle,
   CircleStop,
+  Clock,
   Compass,
   Expand,
   Footprints,
@@ -68,6 +71,7 @@ const pictogrammes = [
 
 function InExercice({
   exercice,
+  dureeSeance,
   onClose,
   modeCreation = false,
   modeEdition = false,
@@ -127,7 +131,7 @@ function InExercice({
         type="button"
         aria-label="Retour"
       >
-        <img src="/icons/arrow-right.svg" alt="" />
+        <img src={flecheDroite} alt="" />
       </button>
 
       <div className="exercice__entete">
@@ -191,7 +195,7 @@ function InExercice({
               aria-label="Modifier l'exercice"
               title="Modifier"
             >
-              <img src="/icons/crayon.svg" alt="" />
+              <img src={iconeCrayon} alt="" />
             </button>
 
             <button
@@ -287,6 +291,17 @@ function InExercice({
       <div className="exercice__section">
         <h3>Informations</h3>
         <div className="exercice__informations">
+          {!modeCreation && dureeSeance !== undefined && (
+            <div className="exercice__information">
+              <div className="exercice__information-titre">
+                <Clock size={17} aria-hidden="true" />
+                <h4>Durée de la séance</h4>
+              </div>
+              <p>{dureeSeance === null
+                ? 'À compléter'
+                : `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 20 }).format(dureeSeance)} min`}</p>
+            </div>
+          )}
           <div className="exercice__information">
             <div className="exercice__information-titre">
               <Gauge size={17} />

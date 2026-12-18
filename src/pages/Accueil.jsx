@@ -13,6 +13,8 @@ import Statistiques from '../components/Statistiques'
 import DureeSeance from '../components/DureeSeance'
 import useSauvegardeLocale from '../useSauvegardeLocale'
 import { useRetourAndroid } from '../retourAndroid'
+import flecheDroite from '../../public/icons/arrow-right.svg?inline'
+import iconeChangerProfil from '../../public/icons/switch-profiles.svg?inline'
 
 function createId() {
   return (
@@ -143,6 +145,8 @@ function Accueil({
   selectedProfile,
   onChangePage,
   onUpdateProfile,
+  onChangerPhotoProfil,
+  erreurPhotoProfil,
   onSauvegarde,
   maxProfileNameLength,
   onNameLimitReached,
@@ -200,6 +204,7 @@ const [dureeEnCours, setDureeEnCours] = useState(null)
   const [activeTab, setActiveTab] = useState('page-accueil')
   const [ficheOuverte, setFicheOuverte] = useState(false)
   const [exerciceSelectionne, setExerciceSelectionne] = useState(null)
+  const [dureeSeanceSelectionnee, setDureeSeanceSelectionnee] = useState(undefined)
   const [fermetureExerciceEnCours, setFermetureExerciceEnCours] =
     useState(false)
   const profileNameRef = useRef(null)
@@ -251,10 +256,11 @@ const [dureeEnCours, setDureeEnCours] = useState(null)
   const decalage = indexPage * (100 / 3)
   const ongletNavigation = modeAjoutCalendrier ? 'calendrier' : activeTab
 
-  function ouvrirExercice(exercice) {
+  function ouvrirExercice(exercice, dureeSeance = undefined) {
     setModeCreationExercice(false)
     setModeEditionExercice(false)
     setFermetureExerciceEnCours(false)
+    setDureeSeanceSelectionnee(dureeSeance)
     setExerciceSelectionne(exercice)
   }
 
@@ -264,13 +270,14 @@ const [dureeEnCours, setDureeEnCours] = useState(null)
     ouvrirExercice({
       ...exerciceActuel,
       icone: trouverIcone(exerciceActuel.icone, exerciceActuel.iconeNom),
-    })
+    }, dureeEnMinutes(exercice))
   }
 
   function ouvrirCreationExercice() {
     setModeEditionExercice(false)
     setModeCreationExercice(true)
     setFermetureExerciceEnCours(false)
+    setDureeSeanceSelectionnee(undefined)
     setExerciceSelectionne({
       titre: '',
       categorie: '',
@@ -481,6 +488,8 @@ function supprimerExercice() {
         isOpen={ficheOuverte}
         onClose={() => setFicheOuverte(false)}
         onUpdateProfile={onUpdateProfile}
+        onChangerPhotoProfil={onChangerPhotoProfil}
+        erreurPhotoProfil={erreurPhotoProfil}
         maxProfileNameLength={maxProfileNameLength}
         onNameLimitReached={onNameLimitReached}
       />
@@ -532,7 +541,7 @@ function supprimerExercice() {
                       onClick={() => setFicheOuverte(true)}
                     >
                       Voir la fiche
-                      <img src="/icons/arrow-right.svg" alt="" />
+                      <img src={flecheDroite} alt="" />
                     </button>
 
                     <button
@@ -540,21 +549,19 @@ function supprimerExercice() {
                       aria-label="Changer de profil"
                       onClick={() => onChangePage('profils')}
                     >
-                      <img src="/icons/switch-profiles.svg" alt="" />
+                      <img src={iconeChangerProfil} alt="" />
                     </button>
                   </div>
                 )}
                 {selectedProfile && erreurExercices && (
                   <p role="alert">{erreurExercices}</p>
                 )}
-                {selectedProfile && anciennesDonnees !== 'absentes' &&
-                  (anciennesDonnees !== 'presentes' || erreurExercices !== messageErreurLecture('ancienne')) && (
+                {selectedProfile &&
+                  (anciennesDonnees === 'inaccessibles' || anciennesDonnees === 'presentes-inaccessibles') && (
                   <p className="accueil-anciennes-donnees" role="status">
                     {anciennesDonnees === 'inaccessibles'
                       ? 'Impossible de vérifier la présence de données anciennes non attribuées.'
-                      : 'Des données anciennes non attribuées sont conservées sur cet appareil.'}
-                    {anciennesDonnees === 'presentes-inaccessibles' &&
-                      ' Impossible de vérifier toutes les données anciennes.'}
+                      : 'Impossible de vérifier toutes les données anciennes non attribuées.'}
                   </p>
                 )}
                 {selectedProfile && !erreurSeances && (
@@ -656,6 +663,7 @@ function supprimerExercice() {
 
         <InExercice
           exercice={exerciceSelectionne}
+          dureeSeance={dureeSeanceSelectionnee}
           retourActif={retourActif && Boolean(exerciceSelectionne) && !ficheOuverte && !dureeEnCours}
           fermetureEnCours={fermetureExerciceEnCours}
           onClose={fermerExercice}

@@ -3,7 +3,7 @@
   inset: 0;
   overflow: hidden;
   z-index: 0;
-  background-color: #DAF3FF;
+  background: #e4f0f3;
 }
 
 .page-fiche--ouverte {
@@ -15,8 +15,8 @@
   inset: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  padding: 80px 10px 24px;
-  box-sizing: border-box;
+  padding: max(80px, calc(env(safe-area-inset-top) + 70px)) 16px
+    max(32px, calc(env(safe-area-inset-bottom) + 24px));
   scrollbar-width: none;
 }
 
@@ -24,9 +24,394 @@
   display: none;
 }
 
+.page-fiche__interieur {
+  width: min(100%, 620px);
+  margin: 0 auto;
+  opacity: 0.65;
+  transform: translateY(10px);
+  transition:
+    opacity 280ms ease,
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-fiche--ouverte .page-fiche__interieur {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.fiche-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 126px;
+  padding: 22px;
+  border-radius: 24px;
+  background: #466879;
+  box-shadow: 0 9px 24px rgba(52, 70, 83, 0.13);
+  color: #fffefa;
+  font-family: 'Nunito', sans-serif;
+}
+
+.fiche-entete__texte {
+  min-width: 0;
+}
+
+.fiche-entete h1 {
+  color: #d7e9eb;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: left;
+  text-shadow: none;
+}
+
+.fiche-entete__nom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.fiche-entete__nom p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(24px, 7vw, 32px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.fiche-entete__modifier-nom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #e5f1ed;
+  cursor: pointer;
+  transition: color 180ms ease, scale 180ms ease;
+}
+
+.fiche-entete__portrait {
+  position: relative;
+  display: grid;
+  flex: 0 0 78px;
+  width: 78px;
+  height: 78px;
+  place-items: center;
+  padding: 0;
+  border: 3px solid rgba(255, 254, 250, 0.8);
+  border-radius: 50%;
+  background: #d9e7e5;
+  color: #466879;
+  font-size: 30px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    scale 180ms ease;
+}
+
+.fiche-entete__portrait > img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.fiche-entete__galerie {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border: 2px solid #f7f7f0;
+  border-radius: 50%;
+  background: #466879;
+}
+
+.fiche-entete__galerie img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.fiche-entete__modifier-nom:focus-visible,
+.fiche-entete__portrait:focus-visible {
+  outline: 3px solid #f7f7f0;
+  outline-offset: 3px;
+}
+
+.fiche-photo-erreur {
+  margin: 12px 4px 0;
+  color: #8a3434;
+  font: 700 14px/1.4 'Nunito', sans-serif;
+}
+
+.fiche-section {
+  margin-top: 14px;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 22px;
+  background: #f7f7f0;
+  box-shadow: 0 5px 16px rgba(52, 70, 83, 0.06);
+  transition: box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.fiche-section:focus-within {
+  border-color: #b6d0cf;
+  box-shadow: 0 7px 20px rgba(52, 70, 83, 0.11);
+}
+
+.fiche-section__titre {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  font-family: 'Nunito', sans-serif;
+}
+
+.fiche-section__icone {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 13px;
+  background: #dcebe9;
+  color: #52747c;
+}
+
+.fiche-section__titre h2 {
+  color: #344653;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.fiche-section__grille {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+}
+
+.fiche-section__champs {
+  display: grid;
+  gap: 16px;
+}
+
+.fiche-contacts {
+  font-family: 'Nunito', sans-serif;
+}
+
+.fiche-contacts__liste {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.fiche-contacts__contact {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #d6e2e2;
+  border-radius: 14px;
+  background: #fffefa;
+  animation: fiche-apparition 220ms ease-out both;
+}
+
+.fiche-contacts__infos {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: #344653;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.fiche-contacts__infos span {
+  color: #405966;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.fiche-contacts__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.fiche-contacts__appeler,
+.fiche-contacts__icone,
+.fiche-contacts__ajouter,
+.fiche-contacts__ajouter-icone,
+.fiche-contacts__annuler,
+.fiche-contacts__enregistrer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 0;
+  border-radius: 11px;
+  font: 800 13px 'Nunito', sans-serif;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    opacity 180ms ease,
+    scale 180ms ease;
+}
+
+.fiche-contacts__appeler {
+  width: 44px;
+  padding: 0;
+  background: #466879;
+  color: #fffefa;
+  text-decoration: none;
+}
+
+.fiche-contacts__icone {
+  width: 40px;
+  padding: 0;
+  background: transparent;
+  color: #526b76;
+}
+
+.fiche-contacts__icone:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.fiche-contacts__ajouter {
+  gap: 6px;
+  width: 100%;
+  padding: 0 12px;
+  border: 1px dashed #91aaa9;
+  background: #edf4ef;
+  color: #3e646d;
+}
+
+.fiche-contacts__ajouter-icone {
+  width: 44px;
+  margin-left: auto;
+  padding: 0;
+  background: #dcebe9;
+  color: #3e646d;
+}
+
+.fiche-contacts__ajouter-icone:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.fiche-contacts__formulaire {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #e9f1ed;
+  animation: fiche-apparition 220ms ease-out both;
+}
+
+.fiche-contacts__formulaire--edition {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.fiche-contacts__formulaire h3 {
+  color: #344653;
+  font-size: 15px;
+}
+
+.fiche-contacts__erreur,
+.fiche-contacts__infos .fiche-contacts__erreur {
+  color: #963c3c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fiche-contacts__boutons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.fiche-contacts__annuler,
+.fiche-contacts__enregistrer {
+  padding: 0 14px;
+}
+
+.fiche-contacts__annuler {
+  background: transparent;
+  color: #466879;
+}
+
+.fiche-contacts__enregistrer {
+  background: #466879;
+  color: #fffefa;
+}
+
+@keyframes fiche-apparition {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (hover: hover) {
+  .fiche-entete__portrait:hover {
+    border-color: #fffefa;
+    box-shadow: 0 0 0 4px rgba(255, 254, 250, 0.16);
+  }
+
+  .fiche-contacts__appeler:hover,
+  .fiche-contacts__enregistrer:hover {
+    background: #385765;
+  }
+
+  .fiche-contacts__icone:not(:disabled):hover,
+  .fiche-contacts__annuler:hover {
+    background: #edf4ef;
+  }
+
+  .fiche-contacts__ajouter:not(:disabled):hover,
+  .fiche-contacts__ajouter-icone:not(:disabled):hover {
+    background: #cfe2df;
+  }
+}
+
+.fiche-contacts button:not(:disabled):active,
+.fiche-contacts__appeler:active,
+.fiche-entete button:active {
+  scale: 0.97;
+}
+
+.fiche-contacts button:focus-visible,
+.fiche-contacts__appeler:focus-visible {
+  outline: 3px solid #527d88;
+  outline-offset: 2px;
+}
+
 .bouton-retour-fiche {
   position: absolute;
-  top: 20px;
+  top: max(20px, env(safe-area-inset-top));
   left: 20px;
   z-index: 1;
   display: flex;
@@ -48,8 +433,41 @@
   transform: translateX(-2px);
 }
 
+.bouton-retour-fiche:focus-visible {
+  outline: 3px solid #527d88;
+  outline-offset: 3px;
+}
+
 .bouton-retour-fiche img {
   width: 22px;
   height: 22px;
   transform: rotate(180deg) translateX(2px);
+}
+
+@media (max-width: 320px) {
+  .fiche-section__grille {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-fiche__interieur,
+  .fiche-section,
+  .fiche-champ input,
+  .fiche-champ textarea,
+  .fiche-entete__portrait,
+  .fiche-contacts__appeler {
+    transition: none;
+  }
+
+  .fiche-contacts__contact,
+  .fiche-contacts__formulaire {
+    animation: none;
+  }
+
+  .fiche-contacts button:not(:disabled):active,
+  .fiche-contacts__appeler:active,
+  .fiche-entete button:active {
+    scale: none;
+  }
 }

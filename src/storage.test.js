@@ -10,6 +10,7 @@ import {
   lireSuppressionProfil,
   terminerSuppressionProfil,
   verifierExercices,
+  verifierProfils,
 } from './storage.js'
 
 function stockageFictif(valeurs = {}, cleInaccessible = '') {
@@ -163,6 +164,19 @@ test('préserve une liste dont les champs imbriqués ne sont pas utilisables', (
   assert.deepEqual(stockage.modifications, [])
 })
 
+test('accepte les anciens contacts et protège une liste de contacts invalide', () => {
+  const profil = { id: 'profil', contacts: 'Ancien contact', contactsListe: [
+    { id: 'contact', nom: 'Maréchal', telephone: '06 12 34 56 78' },
+  ] }
+  assert.equal(verifierProfils([profil]), true)
+  assert.equal(verifierProfils([{ id: 'ancien', contacts: 'Ancien contact' }]), true)
+  const invalide = JSON.stringify([{ ...profil, contactsListe: [{ id: 'contact', nom: 'Maréchal' }] }])
+  const stockage = stockageFictif({ profils: invalide })
+  assert.equal(lireDonnees('profils', verifierProfils).etat, 'corrompue')
+  assert.equal(stockage.donnees.get('profils'), invalide)
+  assert.deepEqual(stockage.modifications, [])
+})
+
 test('conserve les modifications en mémoire après échec et réessaie la dernière version', (t) => {
   t.mock.method(console, 'error', () => {})
   const stockage = stockageFictif({ notes: '{"jour":"Avant"}' })
@@ -194,6 +208,28 @@ test('conserve les modifications en mémoire après échec et réessaie la derni
   assert.equal(erreurs.get('notes')(), true)
   assert.equal(stockage.donnees.get('notes'), '{"jour":"Dernier essai"}')
   assert.equal(erreurs.size, 0)
+})
+
+test('synchronise une valeur déjà enregistrée sans écriture ni perte d’une modification en échec', (t) => {
+  t.mock.method(console, 'error', () => {})
+  const stockage = stockageFictif({ profils: '["avant"]' })
+  const sauvegarde = creerSauvegardeLocale({
+    cle: 'profils',
+    valeurInitiale: ['avant'],
+    autorisee: true,
+    preparer: (valeur) => valeur,
+    signaler: () => {},
+  })
+  stockage.donnees.set('profils', '["avant","importé"]')
+  sauvegarde.adopter(['avant', 'importé'])
+  assert.deepEqual(sauvegarde.valeur, ['avant', 'importé'])
+  assert.deepEqual(stockage.modifications, [])
+  sauvegarde.modifier((profils) => [...profils, 'suivant'])
+  assert.equal(stockage.donnees.get('profils'), '["avant","importé","suivant"]')
+  localStorage.setItem = () => { throw new Error('Quota fictif dépassé') }
+  assert.equal(sauvegarde.modifier(['modification en attente']), false)
+  assert.throws(() => sauvegarde.adopter(['autre']), /Synchronisation interdite/)
+  assert.deepEqual(sauvegarde.valeur, ['modification en attente'])
 })
 
 test('signale une vérification impossible et interdit l’écriture après une erreur de lecture', (t) => {

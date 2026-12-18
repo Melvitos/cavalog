@@ -11,5 +11,10 @@ export default function useSauvegardeLocale(options) {
     return resultat
   }
 
-  return [valeur, modifier]
+  function adopter(nouvelleValeur) {
+    sauvegarde.adopter(nouvelleValeur)
+    setValeur(sauvegarde.valeur)
+  }
+
+  return [valeur, modifier, adopter]
 }

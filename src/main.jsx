@@ -1,5 +1,6 @@
 // MOTS-CLÉS : démarrage, point d'entrée React, styles et service worker PWA.
 import { registerSW } from 'virtual:pwa-register'
+import { Capacitor } from '@capacitor/core'
 import { Component, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './App.css'
@@ -91,6 +92,6 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
-if (!window.Capacitor) {
+if (!Capacitor.isNativePlatform()) {
   registerSW({ immediate: true })
 }

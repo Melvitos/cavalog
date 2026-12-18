@@ -1,77 +1,55 @@
-
 .fiche-champ {
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  gap: 0px;
+  gap: 7px;
   font-family: 'Nunito', sans-serif;
-
-  /* L'espace entre chaque champ */
-  margin-bottom: 38px;
 }
 
+.fiche-champ--large {
+  grid-column: 1 / -1;
+}
 
 .fiche-champ label {
-  font-size: 20px;
-  font-weight: 700;
-  color: #7899AA;
+  color: #526b76;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
 }
 
-.fiche-champ input {
-  font-family: 'Nunito', sans-serif;
-  font-size: 25px;
-  font-weight: 700;
-  color: #344653;
-
-  background: transparent;
-  border: none;
-  border-radius: 0;
-
+.fiche-champ input,
+.fiche-champ textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  margin: 0;
   padding: 10px 12px;
+  border: 1px solid #d6e2e2;
+  border-radius: 12px;
+  background: #fffefa;
+  color: #344653;
+  font: 700 16px/1.45 'Nunito', sans-serif;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.fiche-champ input::placeholder,
+.fiche-champ textarea::placeholder {
+  color: #7c9198;
+  font-weight: 600;
+  opacity: 1;
+}
+
+.fiche-champ input:focus,
+.fiche-champ textarea:focus {
+  border-color: #527d88;
   outline: none;
-}
-
-.fiche-champ label {
-  display: block;
-  margin: 0;
-  padding: 0;
-  line-height: 1.2;
-}
-
-.fiche-champ input {
-  display: block;
-  margin: 0;
-  padding: 0;
-  line-height: 1.2;
-  margin-top: -5px;
-  border-bottom: 1px solid #7899AA;
-  width: 90%;
-  box-sizing: border-box;
+  box-shadow: 0 0 0 3px rgba(82, 125, 136, 0.2);
 }
 
 .fiche-champ textarea {
-  font-family: 'Nunito', sans-serif;
-  font-size: 25px;
-  font-weight: 700;
-  color: #344653;
-
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid #7899AA;
-  border-radius: 0;
-
-  padding: 0;
-  margin-top: -5px;
-  width: 90%;
-  box-sizing: border-box;
-
-  outline: none;
+  min-height: 58px;
+  height: 0;
   resize: none;
   overflow: hidden;
-  line-height: 1.2;
-  min-height: 0;
-  height: 0;
-}
-
-.fiche-champ--multiline textarea {
-  min-height: calc(1.2em + 1px);
 }

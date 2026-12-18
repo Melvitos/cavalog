@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import flecheDroite from '../../public/icons/arrow-right.svg?inline'
 import {
   Activity,
   AlignHorizontalSpaceAround,
@@ -129,7 +130,7 @@ function Exercices({
             aria-label="Retour au calendrier"
             onClick={onRetourCalendrier}
           >
-            <img src="/icons/arrow-right.svg" alt="" />
+            <img src={flecheDroite} alt="" />
           </button>
           <h2 className="exercices__titre-ajout">
             Ajouter un exercice

@@ -1,5 +1,27 @@
 # React + Vite
 
+## Sauvegarde d’un profil
+
+Sur l’écran de sélection des profils, centrez le profil à sauvegarder puis
+choisissez « Exporter les données ». Cela enregistre un fichier JSON
+contenant sa fiche, ses exercices, son calendrier, ses notes et ses photos et
+vidéos. Conservez ce fichier en lieu sûr : il contient les données personnelles
+du profil et n’est pas chiffré. La taille du fichier augmente avec les médias.
+
+« Importer les données », sur l’écran de sélection des profils,
+restaure ce fichier en créant un nouveau profil, sans remplacer ceux déjà
+présents. Les anciennes données globales non attribuées à un profil ne peuvent
+pas être exportées automatiquement. Sur Android, choisissez l’emplacement de
+sauvegarde dans le sélecteur de fichiers.
+
+## Fiche et contacts
+
+La fiche permet de modifier le nom et la photo du profil. Les contacts peuvent
+être ajoutés, modifiés ou supprimés individuellement ; « Appeler » ouvre
+l’application de téléphone. Les anciens contacts en texte libre ne sont plus
+affichés, mais restent conservés dans les données et dans la sauvegarde du
+profil ; ils ne sont pas automatiquement convertis en contacts individuels.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

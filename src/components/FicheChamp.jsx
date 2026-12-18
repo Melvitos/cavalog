@@ -1,6 +1,12 @@
 import { useEffect, useRef } from 'react'
 import './FicheChamp.css'
 
+function ajusterHauteur(textarea) {
+  textarea.style.height = 'auto'
+  textarea.style.height =
+    `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`
+}
+
 function FicheChamp({
   label,
   value,
@@ -9,6 +15,8 @@ function FicheChamp({
   maxLength,
   onLimitReached,
   multiline = false,
+  large = false,
+  inputRef,
 }) {
   const id = `fiche-${label.toLowerCase().replace(/\s+/g, '-')}`
 
@@ -16,12 +24,29 @@ function FicheChamp({
 
   useEffect(() => {
     if (textareaRef.current) {
-      // Ajuste la hauteur au contenu pour garder le texte entièrement visible.
-      textareaRef.current.style.height = 'auto'
-      textareaRef.current.style.height =
-        `${textareaRef.current.scrollHeight + 1}px`
+      ajusterHauteur(textareaRef.current)
     }
   }, [value])
+
+  useEffect(() => {
+    const textarea = textareaRef.current
+    if (!textarea) return
+
+    if (typeof ResizeObserver === 'undefined') {
+      const ajuster = () => ajusterHauteur(textarea)
+      window.addEventListener('resize', ajuster)
+      return () => window.removeEventListener('resize', ajuster)
+    }
+
+    let largeur
+    const observer = new ResizeObserver(([entree]) => {
+      if (entree.contentRect.width === largeur) return
+      largeur = entree.contentRect.width
+      ajusterHauteur(textarea)
+    })
+    observer.observe(textarea)
+    return () => observer.disconnect()
+  }, [])
 
   const handleChange = (event) => {
     const nextValue = event.target.value
@@ -34,7 +59,7 @@ function FicheChamp({
   }
 
   return (
-    <div className={`fiche-champ ${multiline ? 'fiche-champ--multiline' : ''}`}>
+    <div className={`fiche-champ ${multiline ? 'fiche-champ--multiline' : ''} ${large ? 'fiche-champ--large' : ''}`}>
       <label htmlFor={id}>{label}</label>
 
       {multiline ? (
@@ -42,13 +67,16 @@ function FicheChamp({
           ref={textareaRef}
           id={id}
           rows={1}
+          placeholder="À renseigner"
           value={value ?? ''}
           onChange={handleChange}
         />
       ) : (
         <input
+          ref={inputRef}
           id={id}
           type={type}
+          placeholder={type === 'date' ? undefined : 'À renseigner'}
           value={value ?? ''}
           onChange={handleChange}
         />

@@ -1,3 +1,5 @@
+import { verifierListeContacts } from './contacts.js'
+
 export function lireDonnees(cle, verifier, anciennesCles = []) {
   if (!cle) return { etat: 'absente', valeur: null }
 
@@ -25,6 +27,25 @@ export function lireDonnees(cle, verifier, anciennesCles = []) {
 export function profileStorageKey(profileId, type) {
   if (!profileId) return null
   return `cavaluma:${profileId}:${type}`
+}
+
+export function verifierProfils(profils) {
+  if (!Array.isArray(profils)) return false
+  const ids = new Set()
+  return profils.every((profil) => {
+    if (!profil || typeof profil !== 'object' || Array.isArray(profil)) return false
+    if (typeof profil.id !== 'string' || !profil.id || ids.has(profil.id)) return false
+    ids.add(profil.id)
+    return (profil.contactsListe === undefined || verifierListeContacts(profil.contactsListe)) && [
+      'name', 'imageUrl', 'race', 'age', 'taille', 'robe', 'poids',
+      'contacts', 'antecedentsMedicaux', 'maladies', 'dateNaissance',
+    ].every((champ) => profil[champ] === undefined || typeof profil[champ] === 'string')
+  })
+}
+
+export function verifierNotes(valeur) {
+  return valeur && typeof valeur === 'object' && !Array.isArray(valeur) &&
+    Object.values(valeur).every((note) => typeof note === 'string')
 }
 
 const CLE_SUPPRESSION_PROFIL = 'cavaluma-suppression-profil'
@@ -153,6 +174,12 @@ export function creerSauvegardeLocale({ cle, valeurInitiale, autorisee, preparer
   return {
     get valeur() {
       return valeur
+    },
+    adopter(nouvelleValeur) {
+      if (!cle || !autorisee || enEchec) {
+        throw new Error('Synchronisation interdite : sauvegarde non disponible')
+      }
+      valeur = nouvelleValeur
     },
     modifier(modification) {
       if (!cle || !autorisee) {
