@@ -4,10 +4,13 @@ import {
   clearProfileData,
   creerSauvegardeLocale,
   enregistrerSuppressionProfil,
+  jourLocal,
   lireAnciennesDonneesGlobales,
   lireDonnees,
   lireDonneesProfil,
   lireSuppressionProfil,
+  masquerRappelExport,
+  rappelExportNecessaire,
   terminerSuppressionProfil,
   verifierExercices,
   verifierProfils,
@@ -32,6 +35,26 @@ function stockageFictif(valeurs = {}, cleInaccessible = '') {
   }
   return { donnees, modifications }
 }
+
+test('rappelle chaque jour l’export de chaque profil indépendamment', () => {
+  stockageFictif()
+  const aujourdhui = jourLocal(new Date(2026, 11, 18, 23, 59))
+  const demain = jourLocal(new Date(2026, 11, 19, 0, 0))
+  assert.equal(aujourdhui, '2026-12-18')
+  assert.equal(rappelExportNecessaire('a', aujourdhui), true)
+  masquerRappelExport('a', aujourdhui)
+  assert.equal(rappelExportNecessaire('a', aujourdhui), false)
+  assert.equal(rappelExportNecessaire('b', aujourdhui), true)
+  assert.equal(rappelExportNecessaire('a', demain), true)
+  clearProfileData('a')
+  assert.equal(rappelExportNecessaire('a', aujourdhui), true)
+})
+
+test('signale les échecs de lecture et d’écriture du rappel', () => {
+  stockageFictif({}, 'cavaluma:a:rappel-export')
+  assert.throws(() => rappelExportNecessaire('a', '2026-12-18'), /inaccessible/)
+  assert.throws(() => masquerRappelExport('a', '2026-12-18'), /inaccessible/)
+})
 
 test('distingue les données absentes, valides, corrompues et inaccessibles sans écriture', () => {
   const stockage = stockageFictif({

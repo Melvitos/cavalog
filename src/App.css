@@ -779,6 +779,11 @@ main {
   cursor: default;
 }
 
+.actions-sauvegarde .actions-sauvegarde__rappel:not(:disabled) {
+  border: 3px solid #197846;
+  padding-inline: 7px;
+}
+
 .transfert-en-cours {
   position: fixed;
   inset: 0;

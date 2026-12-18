@@ -6,9 +6,12 @@ import Accueil from './pages/Accueil'
 import {
   clearProfileData,
   enregistrerSuppressionProfil,
+  jourLocal,
   lireDonnees,
   lireSuppressionProfil,
+  masquerRappelExport,
   messageErreurLecture,
+  rappelExportNecessaire,
   terminerSuppressionProfil,
   verifierProfils,
 } from './storage'
@@ -156,6 +159,9 @@ function App() {
   const [imageToCrop, setImageToCrop] = useState(null)
   const [transfertEnCours, setTransfertEnCours] = useState(false)
   const [erreurSynchronisation, setErreurSynchronisation] = useState(false)
+  const [profilCentreId, setProfilCentreId] = useState(null)
+  const [jourRappel, setJourRappel] = useState(jourLocal)
+  const [rappelsMasques, setRappelsMasques] = useState({})
   const transfertActifRef = useRef(false)
   const importInputRef = useRef(null)
 
@@ -215,6 +221,18 @@ function App() {
     return () => window.removeEventListener('beforeunload', avertirAvantFermeture)
   }, [])
 
+  useEffect(() => {
+    const actualiserJour = () => setJourRappel(jourLocal())
+    const intervalle = window.setInterval(actualiserJour, 60000)
+    document.addEventListener('visibilitychange', actualiserJour)
+    window.addEventListener('focus', actualiserJour)
+    return () => {
+      window.clearInterval(intervalle)
+      document.removeEventListener('visibilitychange', actualiserJour)
+      window.removeEventListener('focus', actualiserJour)
+    }
+  }, [])
+
   useLayoutEffect(() => {
     const input = editingProfileNameInputRef.current
     if (!input) return
@@ -237,7 +255,10 @@ function App() {
     const list = profileListRef.current
     if (!list) return
 
-    const refreshScales = () => updateProfileScales(list)
+    const refreshScales = () => {
+      updateProfileScales(list)
+      setProfilCentreId(trouverProfilCentre(list)?.dataset.profileId ?? null)
+    }
     refreshScales()
     if (profiles.length > previousProfileCountRef.current) {
       list.scrollTo({ left: list.scrollWidth, behavior: 'smooth' })
@@ -422,6 +443,7 @@ function App() {
 
   function handleProfileScroll(event) {
     updateProfileScales(event.currentTarget)
+    setProfilCentreId(trouverProfilCentre(event.currentTarget)?.dataset.profileId ?? null)
     if (isEditing) return
     scheduleProfileSnap(event.currentTarget)
   }
@@ -630,6 +652,15 @@ function App() {
       window.alert('Centre un profil pour exporter ses données.')
       return
     }
+    const jour = jourLocal()
+    setJourRappel(jour)
+    setRappelsMasques((rappels) => ({ ...rappels, [id]: jour }))
+    try {
+      masquerRappelExport(id, jour)
+    } catch (error) {
+      console.error('Impossible de mémoriser le rappel d’export', error)
+      window.alert('Le rappel ne peut pas être mémorisé et pourra réapparaître au redémarrage.')
+    }
     if (!window.confirm(`Exporter les données du profil « ${profil.name} » ?`)) return
     transfertActifRef.current = true
     setTransfertEnCours(true)
@@ -747,6 +778,17 @@ function App() {
         </div>
       </main>
     )
+  }
+
+  const profilPourRappel = profiles.find((profil) => profil.id === profilCentreId)
+  let afficherRappelExport = false
+  if (profilPourRappel && rappelsMasques[profilPourRappel.id] !== jourRappel) {
+    try {
+      afficherRappelExport = rappelExportNecessaire(profilPourRappel.id, jourRappel)
+    } catch (error) {
+      console.error('Impossible de lire le rappel d’export', error)
+      afficherRappelExport = true
+    }
   }
 
   return (
@@ -996,7 +1038,13 @@ function App() {
         </div>
 
         <div className="actions-sauvegarde">
-          <button type="button" disabled={isEditing || profiles.length === 0} onClick={exporterDonnees}>
+          <button
+            type="button"
+            className={afficherRappelExport ? 'actions-sauvegarde__rappel' : ''}
+            aria-label={afficherRappelExport ? 'Exporter les données, rappel quotidien' : undefined}
+            disabled={isEditing || profiles.length === 0}
+            onClick={exporterDonnees}
+          >
             Exporter les données
           </button>
           <button type="button" disabled={isEditing} onClick={ouvrirImport}>

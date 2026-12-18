@@ -29,6 +29,23 @@ export function profileStorageKey(profileId, type) {
   return `cavaluma:${profileId}:${type}`
 }
 
+export function jourLocal(date = new Date()) {
+  const mois = String(date.getMonth() + 1).padStart(2, '0')
+  const jour = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${mois}-${jour}`
+}
+
+export function rappelExportNecessaire(profileId, jour) {
+  return localStorage.getItem(profileStorageKey(profileId, 'rappel-export')) !== jour
+}
+
+export function masquerRappelExport(profileId, jour) {
+  const cle = profileStorageKey(profileId, 'rappel-export')
+  if (!cle) throw new Error('Profil invalide')
+  localStorage.setItem(cle, jour)
+  if (localStorage.getItem(cle) !== jour) throw new Error('Vérification du rappel impossible')
+}
+
 export function verifierProfils(profils) {
   if (!Array.isArray(profils)) return false
   const ids = new Set()
@@ -200,6 +217,7 @@ export function clearProfileData(profileId) {
     'mes-exercices',
     'exercices-planifies',
     'notes-calendrier',
+    'rappel-export',
   ].forEach((type) => {
     const cle = profileStorageKey(profileId, type)
     localStorage.removeItem(cle)

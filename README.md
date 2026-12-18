@@ -8,6 +8,10 @@ contenant sa fiche, ses exercices, son calendrier, ses notes et ses photos et
 vidéos. Conservez ce fichier en lieu sûr : il contient les données personnelles
 du profil et n’est pas chiffré. La taille du fichier augmente avec les médias.
 
+Chaque jour, le bouton est entouré pour rappeler l’export du profil centré. Appuyer
+sur le bouton masque le rappel pour ce profil jusqu’au lendemain, même si
+l’export est ensuite annulé : ce rappel ne confirme pas qu’un fichier a été créé.
+
 « Importer les données », sur l’écran de sélection des profils,
 restaure ce fichier en créant un nouveau profil, sans remplacer ceux déjà
 présents. Les anciennes données globales non attribuées à un profil ne peuvent
